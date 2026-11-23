@@ -8,14 +8,14 @@
     "server"
   ],
   "scripts": {
-    "start": "node server/server.js",
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "start": "node init && node server/server.js",
+    "dev": "node init && concurrently \"npm run server\" \"npm run client\"",
     "server": "npm run dev --prefix server",
     "client": "npm run dev --prefix client",
     "seed": "npm run seed --prefix server",
     "install:all": "npm install && npm install --prefix server && npm install --prefix client",
-    "build": "npm run build --prefix client && rm -rf dist && cp -r client/dist dist",
-    "build:prod": "npm install --prefix server && npm install --prefix client && npm run build"
+    "build": "node init && npm run build --prefix client && rm -rf dist && cp -r client/dist dist",
+    "build:prod": "node init && npm install --prefix server && npm install --prefix client && npm run build"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
