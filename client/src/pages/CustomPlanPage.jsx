@@ -184,7 +184,7 @@ export default function CustomPlanPage() {
   if (submittedSuccess) {
     return (
       <div className="container py-5 text-center" style={{ maxWidth: '640px' }}>
-        <div className="rounded-circle bg-success bg-opacity-15 text-success d-flex align-items-center justify-content-center mx-auto mb-4" style={{ width: '80px', height: '80px' }}>
+        <div className="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center mx-auto mb-4" style={{ width: '80px', height: '80px' }}>
           <Check size={40} strokeWidth={3} />
         </div>
 
@@ -211,15 +211,15 @@ export default function CustomPlanPage() {
           </div>
           <div className="d-flex justify-content-between pt-2 fs-6">
             <span className="fw-bold text-dark">Estimated Total:</span>
-            <span className="fw-black text-secondary font-serif">₹{quote.finalEstimatedPrice.toLocaleString()}</span>
+            <span className="text-secondary font-serif">₹{quote.finalEstimatedPrice.toLocaleString()}</span>
           </div>
         </div>
 
         <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-          <button onClick={() => navigate('/dashboard')} className="btn btn-roast px-4 py-2.5 rounded-3 fw-bold small">
+          <button onClick={() => navigate('/dashboard')} className="btn btn-roast px-4 py-2 rounded-3 fw-bold small">
             View in Customer Dashboard
           </button>
-          <button onClick={() => setSubmittedSuccess(false)} className="btn btn-outline-secondary px-4 py-2.5 rounded-3 fw-bold small">
+          <button onClick={() => setSubmittedSuccess(false)} className="btn btn-outline-secondary px-4 py-2 rounded-3 fw-bold small">
             Create Another Plan
           </button>
         </div>
@@ -231,11 +231,11 @@ export default function CustomPlanPage() {
     <div className="container py-5 font-sans">
 
       {/* Header */}
-      <div className="text-center max-w-xl mx-auto mb-5">
+      <div className="text-center section-intro mx-auto mb-5">
         <span className="badge rounded-pill bg-cream text-roast border px-3 py-1 fw-bold text-uppercase small mb-2">
           Personalized Dining
         </span>
-        <h1 className="font-serif display-5 fw-black text-roast mb-2">
+        <h1 className="font-serif display-5 text-roast mb-2">
           Custom Tiffin Plan Builder
         </h1>
         <p className="text-muted small mb-0 col-lg-8 mx-auto leading-relaxed">
@@ -295,8 +295,8 @@ export default function CustomPlanPage() {
               <div className="row g-3">
                 {[
                   { id: 'breakfast', label: 'Breakfast', time: '7:30 - 8:30 AM', rate: '₹45/day' },
-                  { id: 'lunch', label: 'Lunch', time: '12:00 - 1:30 PM', rate: '₹70/day' },
-                  { id: 'dinner', label: 'Dinner', time: '7:30 - 9:00 PM', rate: '₹70/day' }
+                  { id: 'lunch', label: 'Lunch', time: '12:00 - 1:30 PM', rate: '₹80/day' },
+                  { id: 'dinner', label: 'Dinner', time: '7:30 - 9:00 PM', rate: '₹80/day' }
                 ].map((m) => {
                   const isChecked = selectedMeals.includes(m.id);
                   return (
@@ -335,7 +335,7 @@ export default function CustomPlanPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDaysOption('all')}
-                  className={`btn btn-sm rounded-pill px-3 py-1.5 fw-bold ${selectedDaysOption === 'all' ? 'btn-roast' : 'btn-light border text-dark'
+                  className={`btn btn-sm rounded-pill px-3 py-1 fw-bold ${selectedDaysOption === 'all' ? 'btn-roast' : 'btn-light border text-dark'
                     }`}
                 >
                   All 7 Days (Mon–Sun)
@@ -343,7 +343,7 @@ export default function CustomPlanPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDaysOption('weekdays')}
-                  className={`btn btn-sm rounded-pill px-3 py-1.5 fw-bold ${selectedDaysOption === 'weekdays' ? 'btn-roast' : 'btn-light border text-dark'
+                  className={`btn btn-sm rounded-pill px-3 py-1 fw-bold ${selectedDaysOption === 'weekdays' ? 'btn-roast' : 'btn-light border text-dark'
                     }`}
                 >
                   Weekdays Only (Mon–Fri)
@@ -351,7 +351,7 @@ export default function CustomPlanPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDaysOption('custom')}
-                  className={`btn btn-sm rounded-pill px-3 py-1.5 fw-bold ${selectedDaysOption === 'custom' ? 'btn-terracotta' : 'btn-light border text-dark'
+                  className={`btn btn-sm rounded-pill px-3 py-1 fw-bold ${selectedDaysOption === 'custom' ? 'btn-terracotta' : 'btn-light border text-dark'
                     }`}
                 >
                   Pick Specific Days
@@ -367,7 +367,7 @@ export default function CustomPlanPage() {
                         key={day}
                         type="button"
                         onClick={() => handleDayToggle(day)}
-                        className={`btn btn-sm rounded-3 py-1 px-2.5 small fw-bold ${isDaySelected ? 'btn-roast' : 'btn-light border text-muted'
+                        className={`btn btn-sm rounded-3 py-1 px-2 small fw-bold ${isDaySelected ? 'btn-roast' : 'btn-light border text-muted'
                           }`}
                       >
                         {day.slice(0, 3)}
@@ -440,7 +440,7 @@ export default function CustomPlanPage() {
                         onClick={() => handleAddonQty(addon.id, -1)}
                         disabled={addon.quantity === 0}
                         className="btn btn-sm btn-white border rounded-2 p-1"
-                        style={{ width: '28px', height: '28px' }}
+                        
                       >
                         <Minus size={14} />
                       </button>
@@ -449,7 +449,7 @@ export default function CustomPlanPage() {
                         type="button"
                         onClick={() => handleAddonQty(addon.id, 1)}
                         className="btn btn-sm btn-roast rounded-2 p-1 text-white"
-                        style={{ width: '28px', height: '28px' }}
+                        
                       >
                         <Plus size={14} />
                       </button>
@@ -508,7 +508,7 @@ export default function CustomPlanPage() {
                     required
                     value={deliveryAddress.pincode}
                     onChange={(e) => setDeliveryAddress({ ...deliveryAddress, pincode: e.target.value })}
-                    placeholder="452010"
+                    placeholder="160071"
                     className="form-control form-control-sm rounded-3 bg-light"
                   />
                 </div>
@@ -530,7 +530,7 @@ export default function CustomPlanPage() {
 
         {/* Right Sticky Summary */}
         <div className="col-12 col-lg-4">
-          <div className="card dr-card p-4 p-md-4 sticky-top shadow-lg" style={{ top: '100px' }}>
+          <div className="card dr-card p-4 sticky-top shadow-lg z-1" style={{ top: '116px' }}>
             <div className="d-flex justify-content-between align-items-center pb-3 border-bottom mb-3">
               <div>
                 <span className="badge rounded-pill bg-cream text-roast border small fw-bold mb-1">
@@ -572,7 +572,7 @@ export default function CustomPlanPage() {
                   <span className="fw-bold text-dark fs-6 d-block">Estimated Total:</span>
                   <span className="text-muted small" style={{ fontSize: '0.7rem' }}>Delivery &amp; Taxes Included</span>
                 </div>
-                <span className="fs-2 fw-black text-secondary font-serif">
+                <span className="fs-2 text-secondary font-serif">
                   ₹{quote.finalEstimatedPrice.toLocaleString()}
                 </span>
               </div>

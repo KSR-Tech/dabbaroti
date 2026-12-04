@@ -19,7 +19,7 @@ export default function AboutPage() {
           <span className="badge rounded-pill bg-cream text-roast border px-3 py-1 fw-bold text-uppercase small mb-2">
             About Dabba Roti
           </span>
-          <h1 className="font-serif display-4 fw-black text-roast mb-2">
+          <h1 className="font-serif display-4 text-roast mb-2">
             The Story Behind Every Hot Dabba
           </h1>
           <p className="font-serif fst-italic text-secondary fs-5 fw-bold mb-3">
@@ -39,10 +39,10 @@ export default function AboutPage() {
               Our Journey
             </span>
             <h2 className="font-serif fw-bold text-roast fs-2 mb-3">
-              Bringing Back the Nostalgia of 'Maa Ke Haath Ka Khana'
+              Fresh, Pure &amp; Wholesome <span className="text-terracotta">Home Meals</span>
             </h2>
             <p className="text-muted small leading-relaxed mb-3">
-              Living away from home often means surviving on oily restaurant food, bland mess meals, or skipped lunches. Dabba Roti was born out of our founders' own frustration with unhygienic takeout.
+                Skip oily takeout. Dabba Roti delivers freshly rolled whole-wheat rotis, slow-simmered dal, and seasonal sabzis straight from our hygienic kitchen to your home or office.
             </p>
             <p className="text-muted small leading-relaxed mb-3">
               We asked a simple question: <em>Why can't everyday tiffin food be as honest, wholesome, and delicious as food cooked in a mother's kitchen?</em>
@@ -54,14 +54,14 @@ export default function AboutPage() {
             <div className="row g-3">
               <div className="col-6">
                 <div className="card dr-card p-3 border">
-                  <div className="fs-3 fw-black text-roast font-serif">100%</div>
+                  <div className="fs-3 text-roast font-serif">100%</div>
                   <div className="small fw-bold text-dark">Pure Whole Wheat</div>
                   <span className="text-muted small" style={{ fontSize: '0.75rem' }}>Zero maida in all our rotis</span>
                 </div>
               </div>
               <div className="col-6">
                 <div className="card dr-card p-3 border">
-                  <div className="fs-3 fw-black text-secondary font-serif">30+</div>
+                  <div className="fs-3 text-secondary font-serif">30+</div>
                   <div className="small fw-bold text-dark">Rotational Recipes</div>
                   <span className="text-muted small" style={{ fontSize: '0.75rem' }}>Never get bored of meals</span>
                 </div>
@@ -70,7 +70,7 @@ export default function AboutPage() {
           </div>
 
           <div className="col-12 col-lg-6">
-            <div className="card dr-card overflow-hidden shadow-lg border-4 border-white" style={{ height: '420px' }}>
+            <div className="card dr-card about-image-card overflow-hidden shadow-lg border-4 border-white">
               <img
                 src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1000&q=80"
                 alt="Dabba Roti Chef Cooking Fresh Homestyle Meals"
@@ -104,7 +104,7 @@ export default function AboutPage() {
                 </div>
                 <h3 className="font-serif fw-bold text-roast fs-3 mb-2">Our Vision</h3>
                 <p className="text-muted small leading-relaxed mb-0">
-                  To become Central India's most trusted food subscription brand, celebrated for uncompromised hygiene, authentic flavors, eco-conscious packaging, and genuine customer care.
+                  To become Punjab's most trusted food subscription brand, celebrated for uncompromised hygiene, authentic flavors, eco-conscious packaging, and genuine customer care.
                 </p>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function AboutPage() {
 
       {/* Hygiene Standards */}
       <section className="container mb-5">
-        <div className="text-center max-w-xl mx-auto mb-5">
+        <div className="text-center section-intro mx-auto mb-5">
           <span className="badge rounded-pill bg-cream text-roast border px-3 py-1 fw-bold text-uppercase small mb-2">
             Zero Tolerance on Quality
           </span>
@@ -159,7 +159,7 @@ export default function AboutPage() {
         </div>
 
         <div className="text-center mt-5">
-          <Link to="/plans" className="btn btn-roast btn-lg rounded-4 px-5 py-3 fw-bold d-inline-flex align-items-center gap-2">
+          <Link to="/plans" className="btn btn-roast rounded-4 px-5 py-3 fw-bold d-inline-flex align-items-center gap-2">
             <span>Choose Your Tiffin Plan Today</span>
             <ArrowRight size={18} />
           </Link>

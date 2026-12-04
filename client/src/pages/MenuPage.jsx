@@ -35,7 +35,7 @@ export default function MenuPage() {
   const filteredItems = menuItems.filter((item) => {
     const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.description.toLowerCase().includes(searchQuery.toLowerCase());
+      item.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
@@ -55,14 +55,14 @@ export default function MenuPage() {
 
   return (
     <div className="font-sans py-5">
-      
+
       {/* Header Banner */}
       <section className="text-center py-5 bg-white border-bottom mb-5">
         <div className="container">
           <span className="badge rounded-pill bg-cream text-roast border px-3 py-1 fw-bold text-uppercase small mb-2">
             Fresh Everyday
           </span>
-          <h1 className="font-serif display-4 fw-black text-roast mb-2">
+          <h1 className="font-serif display-4 text-roast mb-2">
             Our Rotational Daily Menu
           </h1>
           <p className="font-serif fst-italic text-secondary fs-5 fw-bold mb-3">
@@ -89,7 +89,7 @@ export default function MenuPage() {
           </div>
 
           {/* Category Tabs */}
-          <div className="d-flex flex-wrap items-center justify-content-center gap-2">
+          <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
             {[
               { id: 'all', label: 'All Items' },
               { id: 'breakfast', label: 'Breakfast' },
@@ -100,9 +100,8 @@ export default function MenuPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveCategory(tab.id)}
-                className={`btn btn-sm rounded-pill px-3 py-1.5 fw-bold ${
-                  activeCategory === tab.id ? 'btn-roast' : 'btn-light border text-dark'
-                }`}
+                className={`btn btn-sm rounded-pill px-3 py-1 fw-bold ${activeCategory === tab.id ? 'btn-roast' : 'btn-light border text-dark'
+                  }`}
               >
                 {tab.label}
               </button>
@@ -163,7 +162,7 @@ export default function MenuPage() {
                         <h5 className="font-serif fw-bold text-roast mb-0 fs-6 text-truncate pe-2">
                           {item.name}
                         </h5>
-                        <span className="fs-5 fw-black text-secondary font-serif">
+                        <span className="fs-5 text-secondary font-serif">
                           ₹{item.price}
                         </span>
                       </div>

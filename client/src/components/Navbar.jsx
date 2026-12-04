@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useTheme } from '../context/ThemeContext';
+import { api } from '../services/api';
 import {
   ShoppingBag,
   User,
@@ -10,16 +12,45 @@ import {
   ShieldCheck,
   Menu as MenuIcon,
   X,
-  Sparkles
+  Sparkles,
+  Bell,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalItemsCount } = useCart();
+  const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    const fetchUnread = async () => {
+      if (!isAuthenticated) {
+        setUnreadCount(0);
+        return;
+      }
+      try {
+        const res = await api.getUnreadNotificationCount();
+        if (active && res.success) setUnreadCount(res.count || 0);
+      } catch {
+        // ignore silently
+      }
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 30000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, location.pathname]);
+
+  const notificationsPath = isAdmin ? '/admin?tab=notifications' : '/dashboard?tab=notifications';
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -27,38 +58,44 @@ export default function Navbar() {
     { name: 'Tiffin Plans', path: '/plans' },
     { name: 'Custom Plan', path: '/custom-plan', highlight: true },
     { name: 'Daily Menu', path: '/menu' },
+    { name: 'Contact', path: '/contact' },
   ];
 
   const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="sticky-top shadow-sm z-3">
+    <header className="sticky-top shadow-sm" style={{ zIndex: 1030 }}>
       {/* Top micro banner in rich logo brown */}
-      <div className="bg-roast py-1 px-3 text-center text-white small fw-medium d-flex align-items-center justify-content-center gap-2 border-bottom border-dark border-opacity-25">
-        <Sparkles size={14} className="text-warning" />
-        <span className="small">
-          Fresh Home-Style Daily Tiffins • Use Coupon <strong className="text-warning text-decoration-underline">DABBA10</strong> for 10% Off
+      <div className="bg-roast py-1 px-2 px-sm-3 text-center text-white small fw-medium d-flex align-items-center justify-content-center gap-1 gap-sm-2 border-bottom border-dark border-opacity-25" style={{ minHeight: '30px' }}>
+        <Sparkles size={13} className="text-warning flex-shrink-0" />
+        <span className="small" style={{ fontSize: '0.75rem' }}>
+          <span className="d-none d-sm-inline">Fresh Home-Style Daily Tiffins • </span>Use Coupon <strong className="text-warning text-decoration-underline">DABBA10</strong> for 10% Off
         </span>
       </div>
 
       {/* Main Glassmorphic Navbar */}
       <nav className="navbar navbar-expand-lg dr-navbar py-2">
         <div className="container">
-          
+
           {/* Logo & Brand */}
-          <Link to="/" className="navbar-brand d-flex align-items-center gap-3 text-decoration-none">
+          <Link to="/" className="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
             <div className="logo-badge">
               <img
                 src="/logo.jpg"
                 alt="Dabba Roti Logo"
               />
             </div>
-            <div>
+            <div className="tracking-wider">
               <div className="d-flex align-items-center gap-2">
-                <span className="font-serif fs-4 fw-black text-roast mb-0 lh-1">
+                <span className="font-serif fs-5 text-roast mb-0 lh-1">
                   Dabba Roti
                 </span>
-                <span className="badge rounded-pill bg-success p-1" style={{ width: '8px', height: '8px' }}></span>
+                <span
+                  className="badge rounded-pill bg-success p-1"
+                  style={{ width: '8px', height: '8px', cursor: 'help' }}
+                  title="100% Pure Veg Kitchen • Live & Operational"
+                  aria-label="100% Pure Veg Kitchen • Live & Operational"
+                ></span>
               </div>
               <p className="small text-muted fw-bold text-uppercase mb-0 tracking-wider" style={{ fontSize: '0.65rem' }}>
                 Desi Food • Freshly Packed
@@ -66,11 +103,35 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Mobile Right Icons (Cart + Toggle) */}
+          {/* Mobile Right Icons (Theme + Notifications + Cart + Toggle) */}
           <div className="d-flex align-items-center gap-2 d-lg-none ms-auto me-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="btn btn-outline-secondary rounded-3 border-opacity-50 theme-toggle-btn"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
+            >
+              {isDark ? <Sun size={18} className="text-warning" /> : <Moon size={18} className="text-roast" />}
+            </button>
+            {isAuthenticated && (
+              <Link
+                to={notificationsPath}
+                className="btn btn-outline-secondary rounded-3 position-relative border-opacity-50"
+                title="Notifications"
+              >
+                <Bell size={18} className="text-roast" />
+                {unreadCount > 0 && (
+                  <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-terracotta" style={{ fontSize: '0.6rem' }}>
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
             <Link
               to="/cart"
-              className="btn btn-outline-secondary rounded-3 p-2 position-relative border-opacity-50"
+              className="btn btn-outline-secondary rounded-3 position-relative border-opacity-50 view-cart"
               title="View Cart"
             >
               <ShoppingBag size={18} className="text-roast" />
@@ -83,7 +144,7 @@ export default function Navbar() {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="btn btn-outline-secondary rounded-3 p-2 border-opacity-50"
+              className="btn btn-outline-secondary rounded-3 p-2 border-opacity-50 menubar"
               type="button"
               aria-label="Toggle navigation"
             >
@@ -114,6 +175,31 @@ export default function Navbar() {
 
           {/* Desktop Right Auth & Cart */}
           <div className="d-none d-lg-flex align-items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="btn btn-outline-secondary rounded-4 p-2 border-opacity-50 bg-white theme-toggle-btn d-inline-flex align-items-center justify-content-center"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
+            >
+              {isDark ? <Sun size={20} className="text-warning" /> : <Moon size={20} className="text-roast" />}
+            </button>
+            {isAuthenticated && (
+              <Link
+                to={notificationsPath}
+                className="btn btn-outline-secondary rounded-4 p-2 position-relative border-opacity-50 bg-white"
+                title="Notifications"
+              >
+                <Bell size={20} className="text-roast" />
+                {unreadCount > 0 && (
+                  <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-terracotta">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
+
             <Link
               to="/cart"
               className="btn btn-outline-secondary rounded-4 p-2 position-relative border-opacity-50 bg-white"
@@ -212,9 +298,8 @@ export default function Navbar() {
                   <Link
                     to={link.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`nav-link fw-bold px-3 py-2 rounded-3 d-flex justify-content-between align-items-center ${
-                      isActive(link.path) ? 'bg-cream text-roast' : 'text-dark'
-                    }`}
+                    className={`nav-link fw-bold px-3 py-2 rounded-3 d-flex justify-content-between align-items-center ${isActive(link.path) ? 'bg-cream text-roast' : 'text-dark'
+                      }`}
                   >
                     <span>{link.name}</span>
                     {link.highlight && (

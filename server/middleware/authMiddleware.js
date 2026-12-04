@@ -1,20 +1,24 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const mockStore = require('../utils/mockStore');
-const mongoose = require('mongoose');
+const { User } = require('../models');
+
+const getJwtSecret = () => {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
+  return 'dabbaroti_dev_jwt_secret_local_only';
+};
 
 const protect = async (req, res, next) => {
   let token;
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dabbaroti_super_secret_jwt_key_2026_xyz987');
+      const decoded = jwt.verify(token, getJwtSecret());
 
-      if (mongoose.connection.readyState === 1) {
-        req.user = await User.findById(decoded.id).select('-password');
-      } else {
-        req.user = mockStore.users.find(u => u._id.toString() === decoded.id.toString());
-      }
+      req.user = await User.findByPk(decoded.id, {
+        attributes: { exclude: ['password'] }
+      });
 
       if (!req.user) {
         return res.status(401).json({ success: false, message: 'User not found or token invalid' });
@@ -38,4 +42,4 @@ const adminOnly = (req, res, next) => {
   }
 };
 
-module.exports = { protect, adminOnly };
+module.exports = { protect, adminOnly, getJwtSecret };

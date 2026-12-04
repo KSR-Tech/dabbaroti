@@ -51,10 +51,10 @@ export default function CartPage() {
           Looks like you haven't selected a daily meal plan yet. Choose from our popular weekly or monthly plans to get fresh, hygienic home-style meals delivered daily.
         </p>
         <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-          <Link to="/plans" className="btn btn-roast px-4 py-2.5 rounded-3 fw-bold small">
+          <Link to="/plans" className="btn btn-roast px-4 py-2 rounded-3 fw-bold small">
             Explore Tiffin Plans
           </Link>
-          <Link to="/custom-plan" className="btn btn-outline-secondary px-4 py-2.5 rounded-3 fw-bold small">
+          <Link to="/custom-plan" className="btn btn-outline-secondary px-4 py-2 rounded-3 fw-bold small">
             Build Custom Plan
           </Link>
         </div>
@@ -64,7 +64,7 @@ export default function CartPage() {
 
   return (
     <div className="container py-5 font-sans">
-      
+
       {/* Title */}
       <div className="d-flex justify-content-between align-items-center pb-3 border-bottom mb-4">
         <div>
@@ -81,14 +81,14 @@ export default function CartPage() {
       </div>
 
       <div className="row g-4">
-        
+
         {/* Cart Items List */}
         <div className="col-12 col-lg-8">
           <div className="d-flex flex-column gap-3">
             {cartItems.map((item) => (
               <div key={item.cartId} className="card dr-card p-4">
                 <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
-                  
+
                   <div className="d-flex align-items-center gap-3">
                     <img
                       src={item.image || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=300&q=80'}
@@ -103,14 +103,14 @@ export default function CartPage() {
                       <h5 className="font-serif fw-bold text-roast mb-0 fs-6">
                         {item.title || item.name}
                       </h5>
-                      <span className="fw-black text-secondary fs-6 font-serif">
+                      <span className="text-secondary fs-6 font-serif">
                         ₹{item.price?.toLocaleString()} each
                       </span>
                     </div>
                   </div>
 
                   {/* Quantity & Dates */}
-                  <div className="d-flex flex-wrap align-items-center gap-3 w-100 w-sm-auto justify-content-between justify-content-sm-end">
+                  <div className="d-flex flex-wrap align-items-center gap-3 cta-btn-responsive justify-content-between justify-content-sm-end">
                     {item.itemType === 'plan' && (
                       <div>
                         <label className="form-label small text-muted mb-1 d-flex align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
@@ -131,7 +131,7 @@ export default function CartPage() {
                       <button
                         onClick={() => updateQuantity(item.cartId, item.quantity - 1)}
                         className="btn btn-sm btn-white border rounded-2 p-1"
-                        style={{ width: '26px', height: '26px' }}
+
                       >
                         <Minus size={12} />
                       </button>
@@ -139,7 +139,7 @@ export default function CartPage() {
                       <button
                         onClick={() => updateQuantity(item.cartId, item.quantity + 1)}
                         className="btn btn-sm btn-roast rounded-2 p-1 text-white"
-                        style={{ width: '26px', height: '26px' }}
+                     
                       >
                         <Plus size={12} />
                       </button>
@@ -167,7 +167,7 @@ export default function CartPage() {
 
         {/* Order Summary Sidebar */}
         <div className="col-12 col-lg-4">
-          <div className="card dr-card p-4 shadow-lg sticky-top" style={{ top: '100px' }}>
+          <div className="card dr-card p-4 shadow-lg sticky-top z-1" style={{ top: '116px' }}>
             <h5 className="font-serif fw-bold text-roast pb-2 border-bottom mb-3">Order Summary</h5>
 
             <div className="d-flex flex-column gap-2 small text-muted mb-3">
@@ -195,7 +195,7 @@ export default function CartPage() {
                   <span className="fw-bold text-dark fs-6 d-block">Final Total:</span>
                   <span className="text-muted small" style={{ fontSize: '0.7rem' }}>Taxes &amp; Delivery Included</span>
                 </div>
-                <span className="fs-2 fw-black text-secondary font-serif">
+                <span className="fs-2 text-secondary font-serif">
                   ₹{total.toLocaleString()}
                 </span>
               </div>

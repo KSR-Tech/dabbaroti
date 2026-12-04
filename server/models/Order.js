@@ -1,56 +1,117 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const orderItemSchema = new mongoose.Schema({
-  itemType: { type: String, enum: ['plan', 'custom_plan', 'menu_item'], default: 'plan' },
-  planId: { type: mongoose.Schema.Types.ObjectId, ref: 'TiffinPlan' },
-  customRequestId: { type: mongoose.Schema.Types.ObjectId, ref: 'CustomPlanRequest' },
-  name: { type: String, required: true },
-  type: { type: String }, // 'weekly', 'monthly', 'custom'
-  price: { type: Number, required: true },
-  quantity: { type: Number, default: 1 },
-  startDate: { type: Date },
-  endDate: { type: Date },
-  durationDays: { type: Number },
-  mealsPerDay: { type: Number },
-  selectedMeals: [{ type: String }],
-  addOns: [{ type: Object }]
-});
-
-const orderSchema = new mongoose.Schema({
-  orderNumber: { type: String, required: true, unique: true },
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  items: [orderItemSchema],
+const Order = sequelize.define('Order', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  _id: {
+    type: DataTypes.VIRTUAL,
+    get() {
+      return this.id ? String(this.id) : null;
+    },
+  },
+  orderNumber: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true,
+  },
+  userId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  items: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('items');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
   deliveryAddress: {
-    name: { type: String, required: true },
-    phone: { type: String, required: true },
-    street: { type: String, required: true },
-    area: { type: String, required: true },
-    city: { type: String, default: 'Mohali' },
-    pincode: { type: String, required: true },
-    landmark: { type: String, default: '' }
+    type: DataTypes.JSON,
+    allowNull: false,
+    get() {
+      const raw = this.getDataValue('deliveryAddress');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return {}; }
+      }
+      return raw || {};
+    },
   },
   deliverySlot: {
-    breakfast: { type: String, default: '07:30 AM - 08:30 AM' },
-    lunch: { type: String, default: '12:00 PM - 01:30 PM' },
-    dinner: { type: String, default: '07:30 PM - 09:00 PM' }
+    type: DataTypes.JSON,
+    defaultValue: {
+      breakfast: '07:30 AM - 08:30 AM',
+      lunch: '12:00 PM - 01:30 PM',
+      dinner: '07:30 PM - 09:00 PM',
+    },
+    get() {
+      const raw = this.getDataValue('deliverySlot');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return {}; }
+      }
+      return raw || {};
+    },
   },
-  deliveryInstructions: { type: String, default: '' },
-  subtotal: { type: Number, required: true },
-  deliveryFee: { type: Number, default: 0 },
-  discount: { type: Number, default: 0 },
-  couponCode: { type: String, default: '' },
-  totalAmount: { type: Number, required: true },
-  paymentMethod: { type: String, enum: ['razorpay', 'cod'], default: 'razorpay' },
-  paymentStatus: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
-  razorpayOrderId: { type: String, default: '' },
-  razorpayPaymentId: { type: String, default: '' },
+  deliveryInstructions: {
+    type: DataTypes.TEXT,
+    defaultValue: '',
+  },
+  subtotal: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  deliveryFee: {
+    type: DataTypes.FLOAT,
+    defaultValue: 0,
+  },
+  discount: {
+    type: DataTypes.FLOAT,
+    defaultValue: 0,
+  },
+  couponCode: {
+    type: DataTypes.STRING,
+    defaultValue: '',
+  },
+  totalAmount: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  paymentMethod: {
+    type: DataTypes.STRING,
+    defaultValue: 'razorpay',
+  },
+  paymentStatus: {
+    type: DataTypes.STRING,
+    defaultValue: 'pending', // 'pending', 'paid', 'failed'
+  },
+  razorpayOrderId: {
+    type: DataTypes.STRING,
+    defaultValue: '',
+  },
+  razorpayPaymentId: {
+    type: DataTypes.STRING,
+    defaultValue: '',
+  },
   orderStatus: {
-    type: String,
-    enum: ['placed', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'],
-    default: 'placed'
-  }
+    type: DataTypes.STRING,
+    defaultValue: 'placed', // 'placed', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'
+  },
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
-module.exports = mongoose.model('Order', orderSchema);
+Order.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  values._id = this.id ? String(this.id) : null;
+  values.user = values.user || values.userId;
+  return values;
+};
+
+module.exports = Order;

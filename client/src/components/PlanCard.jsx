@@ -30,7 +30,7 @@ export default function PlanCard({ plan, isFeatured = false }) {
 
   return (
     <div className={`card dr-card h-100 ${isFeatured || plan.isPopular ? 'featured' : ''}`}>
-      
+
       {/* Popular/Badge Ribbon */}
       {(plan.badge || plan.isPopular) && (
         <div className="position-absolute top-0 end-0 m-3 z-2 badge rounded-pill bg-terracotta text-white py-2 px-3 fw-bold shadow-sm d-flex align-items-center gap-1">
@@ -46,8 +46,8 @@ export default function PlanCard({ plan, isFeatured = false }) {
           alt={plan.title}
           className="w-100 h-100 object-fit-cover"
         />
-        <div className="position-absolute bottom-0 start-0 w-100 p-3 bg-gradient-dark text-white" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 70%, transparent 100%)' }}>
-          <span className="badge bg-white bg-opacity-25 backdrop-blur-sm text-white text-uppercase px-2 py-1 small fw-bold mb-1">
+        <div className="position-absolute bottom-0 start-0 w-100 p-3 text-white" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 70%, transparent 100%)' }}>
+          <span className="badge bg-dark bg-opacity-75 text-white text-uppercase px-2 py-1 small fw-bold mb-1">
             {plan.type === 'weekly' ? '7-Day Plan' : '30-Day Monthly Plan'}
           </span>
           <h5 className="font-serif fw-bold text-white mb-0 fs-5">
@@ -58,11 +58,11 @@ export default function PlanCard({ plan, isFeatured = false }) {
 
       {/* Plan Card Body */}
       <div className="card-body p-4 d-flex flex-column justify-content-between">
-        
+
         <div>
           {/* Price Header */}
           <div className="d-flex align-items-baseline gap-2 mb-2">
-            <span className="fs-2 fw-black text-roast font-serif">
+            <span className="fs-2 text-roast font-serif">
               ₹{plan.price.toLocaleString()}
             </span>
             <span className="text-muted small fw-semibold">
@@ -76,11 +76,11 @@ export default function PlanCard({ plan, isFeatured = false }) {
 
           {/* Details Badges */}
           <div className="d-flex flex-wrap gap-2 mb-3 pt-2 border-top">
-            <span className="badge rounded-pill bg-cream text-roast border fw-bold d-inline-flex align-items-center gap-1 py-1 px-2.5">
+            <span className="badge rounded-pill bg-cream text-roast border fw-bold d-inline-flex align-items-center gap-1 py-1 px-2">
               <Utensils size={13} className="text-secondary" />
               {plan.mealsPerDay} {plan.mealsPerDay === 1 ? 'Meal' : 'Meals'} / Day
             </span>
-            <span className="badge rounded-pill bg-leaf-light text-leaf border fw-bold d-inline-flex align-items-center gap-1 py-1 px-2.5">
+            <span className="badge rounded-pill bg-leaf-light text-leaf border fw-bold d-inline-flex align-items-center gap-1 py-1 px-2">
               <Clock size={13} />
               {plan.includedMeals?.join(' + ') || 'Lunch & Dinner'}
             </span>
@@ -122,11 +122,10 @@ export default function PlanCard({ plan, isFeatured = false }) {
 
           <button
             onClick={handleSubscribe}
-            className={`btn w-100 py-2.5 rounded-3 fw-bold small d-flex align-items-center justify-content-center gap-2 ${
-              isFeatured || plan.isPopular
+            className={`btn w-100 py-2 rounded-3 fw-bold small d-flex align-items-center justify-content-center gap-2 ${isFeatured || plan.isPopular
                 ? 'btn-terracotta shadow-sm'
                 : 'btn-roast'
-            }`}
+              }`}
           >
             <span>Subscribe Now</span>
             <ArrowRight size={16} />

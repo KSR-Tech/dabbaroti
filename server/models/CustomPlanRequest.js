@@ -1,39 +1,136 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const customPlanRequestSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  name: { type: String, required: true },
-  email: { type: String, required: true },
-  phone: { type: String, required: true },
-  startDate: { type: Date, required: true },
-  endDate: { type: Date, required: true },
-  totalDays: { type: Number, required: true },
-  mealsPerDay: { type: Number, required: true },
-  selectedMeals: [{ type: String }], // 'breakfast', 'lunch', 'dinner'
-  selectedDays: [{ type: String }], // 'Monday', 'Tuesday', ... or 'All Days'
-  dietaryType: { type: String, enum: ['Veg', 'Non-Veg', 'Jain', 'Swaminarayan', 'Eggitarian'], default: 'Veg' },
-  spiceLevel: { type: String, enum: ['Mild', 'Medium', 'Spicy'], default: 'Medium' },
-  addOns: [{
-    name: { type: String },
-    price: { type: Number },
-    quantity: { type: Number, default: 1 }
-  }],
-  specialInstructions: { type: String, default: '' },
-  deliveryAddress: {
-    street: { type: String, required: true },
-    area: { type: String, required: true },
-    city: { type: String, default: 'Mohali' },
-    pincode: { type: String, required: true },
-    landmark: { type: String, default: '' }
+const CustomPlanRequest = sequelize.define('CustomPlanRequest', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
   },
-  estimatedPrice: { type: Number, required: true },
-  approvedPrice: { type: Number },
-  status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
-  adminNotes: { type: String, default: '' },
-  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  reviewedAt: { type: Date }
+  _id: {
+    type: DataTypes.VIRTUAL,
+    get() {
+      return this.id ? String(this.id) : null;
+    },
+  },
+  userId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  email: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  phone: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  startDate: {
+    type: DataTypes.DATE,
+    allowNull: false,
+  },
+  endDate: {
+    type: DataTypes.DATE,
+    allowNull: false,
+  },
+  totalDays: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  mealsPerDay: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  selectedMeals: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('selectedMeals');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
+  selectedDays: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('selectedDays');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
+  dietaryType: {
+    type: DataTypes.STRING,
+    defaultValue: 'Veg',
+  },
+  spiceLevel: {
+    type: DataTypes.STRING,
+    defaultValue: 'Medium',
+  },
+  addOns: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('addOns');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
+  specialInstructions: {
+    type: DataTypes.TEXT,
+    defaultValue: '',
+  },
+  deliveryAddress: {
+    type: DataTypes.JSON,
+    allowNull: false,
+    get() {
+      const raw = this.getDataValue('deliveryAddress');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return {}; }
+      }
+      return raw || {};
+    },
+  },
+  estimatedPrice: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  approvedPrice: {
+    type: DataTypes.FLOAT,
+  },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'pending', // 'pending', 'approved', 'rejected'
+  },
+  adminNotes: {
+    type: DataTypes.TEXT,
+    defaultValue: '',
+  },
+  reviewedBy: {
+    type: DataTypes.INTEGER,
+  },
+  reviewedAt: {
+    type: DataTypes.DATE,
+  },
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
-module.exports = mongoose.model('CustomPlanRequest', customPlanRequestSchema);
+CustomPlanRequest.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  values._id = this.id ? String(this.id) : null;
+  values.user = values.user || values.userId;
+  return values;
+};
+
+module.exports = CustomPlanRequest;

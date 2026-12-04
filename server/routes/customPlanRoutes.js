@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
-const CustomPlanRequest = require('../models/CustomPlanRequest');
-const mockStore = require('../utils/mockStore');
+const { CustomPlanRequest, User } = require('../models');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 
 // Calculate dynamic price based on days, meals, and add-ons
@@ -90,15 +88,15 @@ router.post('/request', protect, async (req, res) => {
 
     const calc = calculateCustomPlanPrice({ startDate, endDate, selectedMeals, selectedDays, addOns });
 
-    const requestData = {
-      user: req.user._id,
+    const created = await CustomPlanRequest.create({
+      userId: req.user.id,
       name: name || req.user.name,
       email: email || req.user.email,
       phone: phone || req.user.phone,
       startDate: new Date(startDate),
       endDate: new Date(endDate),
       totalDays: calc.activeDaysCount,
-      mealsPerDay: Number(mealsPerDay) || selectedMeals.length,
+      mealsPerDay: Number(mealsPerDay) || (selectedMeals && selectedMeals.length) || 2,
       selectedMeals: selectedMeals || ['lunch', 'dinner'],
       selectedDays: selectedDays || ['All Days'],
       dietaryType: dietaryType || 'Veg',
@@ -110,20 +108,13 @@ router.post('/request', protect, async (req, res) => {
       },
       estimatedPrice: calc.finalEstimatedPrice,
       status: 'pending'
-    };
+    });
 
-    if (mongoose.connection.readyState === 1) {
-      const created = await CustomPlanRequest.create(requestData);
-      return res.status(201).json({ success: true, message: 'Custom plan request submitted successfully for admin review.', data: created });
-    } else {
-      const newRequest = {
-        _id: '6650000000000000' + Math.floor(10000000 + Math.random() * 90000000),
-        ...requestData,
-        createdAt: new Date()
-      };
-      mockStore.customRequests.push(newRequest);
-      return res.status(201).json({ success: true, message: 'Custom plan request submitted successfully for admin review.', data: newRequest });
-    }
+    return res.status(201).json({
+      success: true,
+      message: 'Custom plan request submitted successfully for admin review.',
+      data: created
+    });
   } catch (error) {
     console.error('Custom plan request error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -135,13 +126,11 @@ router.post('/request', protect, async (req, res) => {
 // @access  Private
 router.get('/my-requests', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const requests = await CustomPlanRequest.find({ user: req.user._id }).sort({ createdAt: -1 });
-      return res.json({ success: true, count: requests.length, data: requests });
-    } else {
-      const requests = mockStore.customRequests.filter(r => r.user.toString() === req.user._id.toString());
-      return res.json({ success: true, count: requests.length, data: requests });
-    }
+    const requests = await CustomPlanRequest.findAll({
+      where: { userId: req.user.id },
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: requests.length, data: requests });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -152,12 +141,11 @@ router.get('/my-requests', protect, async (req, res) => {
 // @access  Private/Admin
 router.get('/all', protect, adminOnly, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const requests = await CustomPlanRequest.find().populate('user', 'name email phone').sort({ createdAt: -1 });
-      return res.json({ success: true, count: requests.length, data: requests });
-    } else {
-      return res.json({ success: true, count: mockStore.customRequests.length, data: mockStore.customRequests });
-    }
+    const requests = await CustomPlanRequest.findAll({
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'phone'] }],
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: requests.length, data: requests });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -174,30 +162,17 @@ router.put('/:id/status', protect, adminOnly, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
 
-    if (mongoose.connection.readyState === 1) {
-      const request = await CustomPlanRequest.findById(req.params.id);
-      if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
+    const request = await CustomPlanRequest.findByPk(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
 
-      request.status = status;
-      if (approvedPrice !== undefined) request.approvedPrice = Number(approvedPrice);
-      if (adminNotes !== undefined) request.adminNotes = adminNotes;
-      request.reviewedBy = req.user._id;
-      request.reviewedAt = new Date();
+    request.status = status;
+    if (approvedPrice !== undefined) request.approvedPrice = Number(approvedPrice);
+    if (adminNotes !== undefined) request.adminNotes = adminNotes;
+    request.reviewedBy = req.user.id;
+    request.reviewedAt = new Date();
 
-      const updated = await request.save();
-      return res.json({ success: true, data: updated });
-    } else {
-      const reqItem = mockStore.customRequests.find(r => r._id.toString() === req.params.id);
-      if (!reqItem) return res.status(404).json({ success: false, message: 'Request not found' });
-
-      reqItem.status = status;
-      if (approvedPrice !== undefined) reqItem.approvedPrice = Number(approvedPrice);
-      if (adminNotes !== undefined) reqItem.adminNotes = adminNotes;
-      reqItem.reviewedBy = req.user._id;
-      reqItem.reviewedAt = new Date();
-
-      return res.json({ success: true, data: reqItem });
-    }
+    await request.save();
+    return res.json({ success: true, data: request });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

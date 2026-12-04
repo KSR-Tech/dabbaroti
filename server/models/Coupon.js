@@ -1,14 +1,54 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const couponSchema = new mongoose.Schema({
-  code: { type: String, required: true, unique: true, uppercase: true, trim: true },
-  discountPercent: { type: Number, required: true, min: 1, max: 100 },
-  maxDiscount: { type: Number, default: 500 },
-  minOrderAmount: { type: Number, default: 500 },
-  validUntil: { type: Date, default: () => new Date(+new Date() + 30*24*60*60*1000) },
-  isActive: { type: Boolean, default: true }
+const Coupon = sequelize.define('Coupon', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  _id: {
+    type: DataTypes.VIRTUAL,
+    get() {
+      return this.id ? String(this.id) : null;
+    },
+  },
+  code: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true,
+    set(val) {
+      if (val) this.setDataValue('code', val.toUpperCase().trim());
+    },
+  },
+  discountPercent: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  maxDiscount: {
+    type: DataTypes.FLOAT,
+    defaultValue: 500,
+  },
+  minOrderAmount: {
+    type: DataTypes.FLOAT,
+    defaultValue: 500,
+  },
+  validUntil: {
+    type: DataTypes.DATE,
+    defaultValue: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true,
+  },
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
-module.exports = mongoose.model('Coupon', couponSchema);
+Coupon.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  values._id = this.id ? String(this.id) : null;
+  return values;
+};
+
+module.exports = Coupon;

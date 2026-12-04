@@ -3,7 +3,7 @@
 > **Brand**: Dabba Roti  
 > **Tagline**: *"A Taste You'll Keep Coming Back For!"*  
 > **Website**: [www.dabbaroti.com](https://www.dabbaroti.com)  
-> **Location**: Mohali, Madhya Pradesh  
+> **Location**: Mohali, Punjab  
 
 ---
 
@@ -26,7 +26,7 @@
 | **Frontend** | React.js (Vite), React Router v6, Tailwind CSS, Lucide React |
 | **State Management** | React Context API (`AuthContext`, `CartContext`, `ToastContext`) |
 | **Backend** | Node.js, Express.js, RESTful API architecture |
-| **Database** | MongoDB with Mongoose (Dual-mode: connects to MongoDB or uses the built-in resilient in-memory store for instant zero-config testing) |
+| **Database** | SQL Database with Sequelize (Default: SQLite zero-config persistent storage; supports MySQL and PostgreSQL via environment variables) |
 | **Authentication** | JSON Web Tokens (JWT) & bcrypt.js password hashing |
 | **Payment Gateway** | Razorpay Node.js SDK & inline interactive checkout with simulated test sandbox |
 | **Styling & Design** | Warm food palette: Saffron Orange (`#EA580C`), Fresh Herb Green (`#16A34A`), Warm Cream (`#FDFBF7`) |
@@ -45,19 +45,20 @@ dabbaroti/
 │   ├── .env                       # Environment variables
 │   ├── .env.example
 │   ├── config/
-│   │   └── db.js                  # Mongoose connection with resilient fallback
+│   │   └── db.js                  # Sequelize SQL connection (SQLite / MySQL)
 │   ├── middleware/
 │   │   └── authMiddleware.js      # JWT protect & adminOnly verification
 │   ├── models/
 │   │   ├── User.js                # Customer & Admin user profiles
-│   │   ├── TiffinPlan.js          # Weekly & Monthly tiffin plan schemas
+│   │   ├── TiffinPlan.js          # Weekly & Monthly tiffin plan models
 │   │   ├── CustomPlanRequest.js   # Tailored custom meal schedule inquiries
 │   │   ├── MenuItem.js            # Rotational dishes with calories & tags
 │   │   ├── Order.js               # Order records & delivery slots
 │   │   ├── Subscription.js        # Active subscriptions & pause history
 │   │   ├── Payment.js             # Razorpay transactions & signatures
 │   │   ├── Coupon.js              # Promotional coupon discount rules
-│   │   └── Review.js              # Verified customer testimonials
+│   │   ├── Review.js              # Verified customer testimonials
+│   │   └── index.js               # Relational associations & schema sync
 │   ├── routes/
 │   │   ├── authRoutes.js          # /api/auth (register, login, profile, addresses)
 │   │   ├── planRoutes.js          # /api/plans (GET, POST, PUT, DELETE)
@@ -70,7 +71,6 @@ dabbaroti/
 │   │   ├── reviewRoutes.js        # /api/reviews
 │   │   └── adminRoutes.js         # /api/admin (stats, overview metrics)
 │   └── utils/
-│       ├── mockStore.js           # Built-in seed data store for fallback
 │       └── seedData.js            # CLI database seeder
 └── client/
     ├── index.html                 # Web page with Google Fonts & Razorpay SDK
@@ -97,7 +97,7 @@ dabbaroti/
         └── pages/
             ├── HomePage.jsx       # Hero, USPs, popular plans, today's special
             ├── AboutPage.jsx      # Story, mission, vision, hygiene standards
-            ├── PlansPage.jsx      # Weekly & Monthly plans (₹3,500 & ₹4,500)
+            ├── PlansPage.jsx      # Weekly & Monthly plans (₹4,499 & ₹5,999)
             ├── CustomPlanPage.jsx # Interactive custom meal planner & calculator
             ├── MenuPage.jsx       # Category tabs: Breakfast, Lunch, Dinner, Add-ons
             ├── CartPage.jsx       # Cart list, start dates, coupon validation
@@ -117,7 +117,7 @@ dabbaroti/
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
 - **npm**: v9.0.0 or higher
-- *(Optional)* **MongoDB**: Local MongoDB instance (`mongod`) or MongoDB Atlas URI. If MongoDB is not running, the application automatically uses its robust in-memory mock store without crashing.
+- **SQL Database**: Built-in SQLite database by default (zero configuration required, stores in `server/data/dabbaroti.sqlite`). Alternatively, can connect to MySQL or PostgreSQL by setting `DB_DIALECT=mysql` or `DATABASE_URL`.
 
 ### Step 1: Install Dependencies
 From the repository root directory, run:
@@ -130,7 +130,7 @@ npm run install:all
 The `server/.env` file is pre-configured with default settings:
 ```env
 PORT=5001
-MONGODB_URI=mongodb://127.0.0.1:27017/dabbaroti
+DB_DIALECT=sqlite
 JWT_SECRET=dabbaroti_super_secret_jwt_key_2026_xyz987
 JWT_EXPIRE=30d
 NODE_ENV=development
@@ -141,7 +141,7 @@ RAZORPAY_KEY_SECRET=dabbarotiSecretKeyTest
 ```
 
 ### Step 3: Run Seed Script (Optional)
-If running with a local MongoDB daemon:
+To re-seed or reset initial SQL database records:
 ```bash
 npm run seed
 ```
@@ -184,13 +184,13 @@ For quick evaluation, click the convenient **1-Click Demo** buttons on the Login
    - 3-Meal Option (Breakfast, Lunch & Dinner): ₹1,599 / week
    - Custom calendar start date selector on each plan card.
 2. **Monthly Plans (30 Days)**:
-   - **2 Meals Per Day**: **₹3,500 / month** (Bestseller, ~₹58/meal)
-   - **3 Meals Per Day**: **₹4,500 / month** (Best Value, ~₹50/meal)
+   - **2 Meals Per Day**: **₹4,499 / month** (Bestseller, ~₹80/meal)
+   - **3 Meals Per Day**: **₹5,999 / month** (Best Value, ~₹67/meal)
    - Both include 100% free doorstep delivery, daily rotational menus, and up to 4 days of free pause flexibility.
 3. **Custom Meal Plan Builder**:
    - Customers specify:
      - Exact Start and End dates (calendar picker).
-     - Meal categories: Breakfast (₹45/day), Lunch (₹70/day), Dinner (₹70/day).
+     - Meal categories: Breakfast (₹45/day), Lunch (₹80/day), Dinner (₹80/day).
      - Required meal days: All 7 days, Weekdays (Mon-Fri), or specific days.
      - Dietary preference: Standard Veg, Jain (No onion-garlic-root veg), Swaminarayan, Eggitarian.
      - Spice level: Mild, Medium, Spicy.

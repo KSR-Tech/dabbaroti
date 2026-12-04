@@ -65,6 +65,24 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const completeOAuthLogin = async (code) => {
+    try {
+      const res = await api.exchangeOAuthCode(code);
+      if (res.success && res.token) {
+        localStorage.setItem('dabbaroti_token', res.token);
+        setToken(res.token);
+        setUser(res.user);
+        const firstName = res.user?.name ? res.user.name.split(' ')[0] : 'Friend';
+        toast.success(res.isNewUser ? `Welcome to Dabba Roti, ${firstName}!` : `Welcome back, ${firstName}!`);
+        return { success: true, user: res.user };
+      }
+      return { success: false, message: res.message || 'Social authentication failed' };
+    } catch (err) {
+      toast.error(err.message || 'Social authentication failed');
+      return { success: false, message: err.message };
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('dabbaroti_token');
     setToken(null);
@@ -95,6 +113,7 @@ export const AuthProvider = ({ children }) => {
         isAdmin: user?.role === 'admin',
         login,
         register,
+        completeOAuthLogin,
         logout,
         refreshProfile
       }}

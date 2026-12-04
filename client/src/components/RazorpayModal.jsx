@@ -22,13 +22,13 @@ export default function RazorpayModal({ isOpen, onClose, onPaymentSuccess, order
   };
 
   return (
-    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center z-3 p-3" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(5px)' }}>
-      <div className="card dr-card overflow-hidden shadow-lg border-0 w-100" style={{ maxWidth: '440px' }}>
-        
+    <div className="modal-backdrop-responsive z-3" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(5px)' }}>
+      <div className="card dr-card modal-card-responsive overflow-hidden shadow-lg border-0" style={{ maxWidth: '440px' }}>
+
         {/* Modal Header */}
         <div className="bg-primary text-white p-4 d-flex align-items-center justify-content-between">
           <div className="d-flex align-items-center gap-3">
-            <div className="rounded-3 bg-white bg-opacity-15 p-2 d-flex align-items-center justify-content-center text-white">
+            <div className="rounded-3 bg-white bg-opacity-10 p-2 d-flex align-items-center justify-content-center text-white">
               <ShieldCheck size={24} />
             </div>
             <div>
@@ -48,7 +48,7 @@ export default function RazorpayModal({ isOpen, onClose, onPaymentSuccess, order
             <span className="small font-monospace text-dark fw-bold">{orderDetails?.orderNumber || 'DR-ORD-NEW'}</span>
           </div>
           <div className="text-end">
-            <span className="fs-4 fw-black text-roast font-serif">₹{orderDetails?.totalAmount?.toLocaleString() || '0'}</span>
+            <span className="fs-4 text-roast font-serif">₹{orderDetails?.totalAmount?.toLocaleString() || '0'}</span>
             <span className="small d-block text-success fw-bold" style={{ fontSize: '0.7rem' }}>✓ Test Sandbox Active</span>
           </div>
         </div>
@@ -62,9 +62,8 @@ export default function RazorpayModal({ isOpen, onClose, onPaymentSuccess, order
               <button
                 type="button"
                 onClick={() => setSelectedMethod('upi')}
-                className={`btn w-100 p-2 rounded-3 text-center border ${
-                  selectedMethod === 'upi' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
-                }`}
+                className={`btn w-100 p-2 rounded-3 text-center border ${selectedMethod === 'upi' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
+                  }`}
               >
                 <Smartphone size={20} className="d-block mx-auto mb-1" />
                 <span className="small fw-bold d-block" style={{ fontSize: '0.75rem' }}>UPI / QR</span>
@@ -75,9 +74,8 @@ export default function RazorpayModal({ isOpen, onClose, onPaymentSuccess, order
               <button
                 type="button"
                 onClick={() => setSelectedMethod('card')}
-                className={`btn w-100 p-2 rounded-3 text-center border ${
-                  selectedMethod === 'card' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
-                }`}
+                className={`btn w-100 p-2 rounded-3 text-center border ${selectedMethod === 'card' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
+                  }`}
               >
                 <CreditCard size={20} className="d-block mx-auto mb-1" />
                 <span className="small fw-bold d-block" style={{ fontSize: '0.75rem' }}>Cards</span>
@@ -88,9 +86,8 @@ export default function RazorpayModal({ isOpen, onClose, onPaymentSuccess, order
               <button
                 type="button"
                 onClick={() => setSelectedMethod('netbanking')}
-                className={`btn w-100 p-2 rounded-3 text-center border ${
-                  selectedMethod === 'netbanking' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
-                }`}
+                className={`btn w-100 p-2 rounded-3 text-center border ${selectedMethod === 'netbanking' ? 'btn-roast' : 'btn-light border-secondary border-opacity-25 text-dark'
+                  }`}
               >
                 <Building size={20} className="d-block mx-auto mb-1" />
                 <span className="small fw-bold d-block" style={{ fontSize: '0.75rem' }}>NetBanking</span>

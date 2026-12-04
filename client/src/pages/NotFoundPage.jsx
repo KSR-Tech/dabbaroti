@@ -19,11 +19,11 @@ export default function NotFoundPage() {
           The page you are looking for might have been moved or does not exist. Let's get you back to today's hot meal menu.
         </p>
         <div className="d-flex justify-content-center gap-2">
-          <Link to="/" className="btn btn-roast px-4 py-2.5 rounded-3 fw-bold small d-inline-flex align-items-center gap-2">
+          <Link to="/" className="btn btn-roast px-4 py-2 rounded-3 fw-bold small d-inline-flex align-items-center gap-2">
             <Home size={16} />
             <span>Go to Home</span>
           </Link>
-          <Link to="/plans" className="btn btn-outline-secondary px-4 py-2.5 rounded-3 fw-bold small">
+          <Link to="/plans" className="btn btn-outline-secondary px-4 py-2 rounded-3 fw-bold small">
             Explore Plans
           </Link>
         </div>

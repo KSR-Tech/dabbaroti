@@ -14,7 +14,11 @@
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # 4. Fallback all React frontend routes to index.html (SPA routing)
+  # 4. Do not rewrite /api requests to index.html so Node.js Express handles all API routes
+  RewriteCond %{REQUEST_URI} ^/api [NC]
+  RewriteRule ^ - [L]
+
+  # 5. Fallback all React frontend routes to index.html (SPA routing)
   RewriteRule ^ index.html [L]
 </IfModule>
 

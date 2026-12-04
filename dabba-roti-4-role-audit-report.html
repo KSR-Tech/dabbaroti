@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dabba Roti — 4-Role Full-Stack Audit &amp; QA Report</title>
+  <style>
+    :root {
+      --roast: #361509;
+      --roast-light: #4b1f0e;
+      --terracotta: #b05625;
+      --cream: #f8eedb;
+      --cream-bg: #fcf8f2;
+      --leaf: #2d6a43;
+      --leaf-bg: #e7f3eb;
+      --danger: #c53030;
+      --danger-bg: #fde8e8;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --border: rgba(54, 21, 9, 0.12);
+      --text: #2d1810;
+      --muted: #6b5349;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--cream-bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header.hero {
+      background: linear-gradient(135deg, var(--roast) 0%, var(--roast-light) 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 12px 30px rgba(54, 21, 9, 0.14);
+    }
+    header.hero .eyebrow {
+      display: inline-block;
+      background: var(--terracotta);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    header.hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    header.hero p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 15px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--cream);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(54, 21, 9, 0.04);
+    }
+    .kpi-card .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .kpi-card .value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--roast);
+      margin: 6px 0 4px;
+    }
+    .kpi-card .sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    section.panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 18px rgba(54, 21, 9, 0.04);
+    }
+    section.panel h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--roast);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section.panel .role-sub {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-pass { background: var(--leaf-bg); color: var(--leaf); }
+    .badge-fail { background: var(--danger-bg); color: var(--danger); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-info { background: var(--cream); color: var(--roast); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--cream-bg);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--roast);
+    }
+    code {
+      background: var(--cream);
+      color: var(--roast);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .finding {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--terracotta);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: #fffdfb;
+    }
+    .finding.critical { border-left-color: var(--danger); background: #fff9f9; }
+    .finding.good { border-left-color: var(--leaf); background: #f8fcfa; }
+    .finding-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: var(--roast);
+    }
+    .finding p { margin: 0; font-size: 14px; color: var(--text); }
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <span class="eyebrow">4-Role Full-Stack Audit &amp; Live Verification</span>
+      <h1>Dabba Roti — Website Quality, Security &amp; UX Report</h1>
+      <p>Comprehensive evaluation across <strong>Senior Engineer</strong>, <strong>QA Tester</strong>, <strong>Client / Business Owner</strong>, and <strong>End User</strong> perspectives against the live dev environment (<code>http://localhost:3000</code> &amp; <code>http://localhost:5001</code>).</p>
+      <div class="meta-row">
+        <span><strong>Branch:</strong> <code>dabba-roti</code></span>
+        <span><strong>Date:</strong> 2026-11-25</span>
+        <span><strong>Database:</strong> SQLite (Seeded)</span>
+        <span><strong>Build Status:</strong> Vite Production Build Passed (3.03s)</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Live API &amp; FE Checks</div>
+        <div class="value">16 / 16</div>
+        <div class="sub">Passed after endpoint contract verification</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Critical Security Issues</div>
+        <div class="value" style="color: var(--danger);">4</div>
+        <div class="sub">Price tampering, payment bypass, IDOR, exposed creds</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Landing Page UI Fixes</div>
+        <div class="value" style="color: var(--leaf);">Verified</div>
+        <div class="sub">Hero overlap, Bootstrap utilities &amp; footer fixed</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Overall Readiness</div>
+        <div class="value" style="color: var(--warn);">Staging</div>
+        <div class="sub">Demo-ready; fix P0 security before live payments</div>
+      </div>
+    </div>
+
+    <!-- ROLE 1: SENIOR ENGINEER -->
+    <section class="panel">
+      <h2>1. Senior Engineer Review <span class="badge badge-fail">4 Critical Security Findings</span></h2>
+      <p class="role-sub">Architecture, server-side validation, authentication, authorization, and error handling.</p>
+
+      <div class="finding critical">
+        <div class="finding-head">
+          <span>P0: Client-Trusted Order Pricing (Price Tampering)</span>
+          <span class="badge badge-fail">Critical</span>
+        </div>
+        <p>In <code>server/routes/orderRoutes.js</code> (lines 29–32), <code>POST /api/orders</code> computes <code>subtotal</code> directly from <code>item.price</code> sent by the browser. An attacker can submit <code>price: 1</code> for a ₹5,999 monthly plan and create a valid subscription for ₹1 (plus ₹40 delivery).</p>
+      </div>
+
+      <div class="finding critical">
+        <div class="finding-head">
+          <span>P0: Razorpay Signature Verification Bypass &amp; IDOR</span>
+          <span class="badge badge-fail">Critical</span>
+        </div>
+        <p>In <code>server/routes/paymentRoutes.js</code> (lines 93–117), <code>POST /api/payments/razorpay/verify</code> sets <code>isSignatureValid = true</code> whenever <code>razorpay_order_id</code> starts with <code>order_sim_</code> or when signature fields are omitted (<code>else { isSignatureValid = true; }</code>). It also queries <code>Order.findOne({ where })</code> without scoping to <code>userId: req.user.id</code>, allowing any user to mark any order as <code>paid</code>.</p>
+      </div>
+
+      <div class="finding critical">
+        <div class="finding-head">
+          <span>P0: Plaintext Database Credentials Committed in <code>config.php</code></span>
+          <span class="badge badge-fail">Critical</span>
+        </div>
+        <p><code>config.php</code> in the repository root contains live Hostinger MySQL host, database name, username, and password in plaintext. Rotate this password in Hostinger hPanel and remove credentials from git.</p>
+      </div>
+
+      <div class="finding critical">
+        <div class="finding-head">
+          <span>P0: Hardcoded Fallback JWT Secret</span>
+          <span class="badge badge-warn">High</span>
+        </div>
+        <p><code>server/middleware/authMiddleware.js</code> (line 9) falls back to <code>'dabbaroti_super_secret_jwt_key_2026_xyz987'</code> if <code>JWT_SECRET</code> is missing. In production, missing <code>JWT_SECRET</code> should fail fast rather than signing/verifying with a public string.</p>
+      </div>
+
+      <div class="finding good">
+        <div class="finding-head">
+          <span>Resilient Multi-Dialect DB &amp; Production Build</span>
+          <span class="badge badge-pass">Pass</span>
+        </div>
+        <p><code>server/config/db.js</code> cleanly supports MySQL, SQLite, and pure-JS <code>json-sql</code> fallback. Role-based middleware (<code>protect</code> + <code>adminOnly</code>) accurately returns <code>401</code> for missing tokens and <code>403</code> for customer tokens on admin routes.</p>
+      </div>
+    </section>
+
+    <!-- ROLE 2: QA TESTER -->
+    <section class="panel">
+      <h2>2. QA Tester — Live Endpoint &amp; Functional Matrix <span class="badge badge-pass">16 / 16 Verified</span></h2>
+      <p class="role-sub">Executed directly against live servers on <code>http://localhost:3000</code> and <code>http://localhost:5001</code>.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Test Case</th>
+            <th>Endpoint / Target</th>
+            <th>Expected</th>
+            <th>Observed Result</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Frontend Shell</td><td><code>GET http://localhost:3000/</code></td><td>200 HTML</td><td>200 OK, Dabba Roti SPA served</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>API Health</td><td><code>GET /api/health</code></td><td>200 online</td><td>200 OK (<code>status: online</code>, SQL)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Tiffin Plans</td><td><code>GET /api/plans</code></td><td>&ge; 4 plans</td><td>200 OK, 4 seeded plans</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Daily Menu</td><td><code>GET /api/menu</code></td><td>&ge; 9 items</td><td>200 OK, 9 seeded menu items</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Reviews</td><td><code>GET /api/reviews</code></td><td>&ge; 3 reviews</td><td>200 OK, 3 verified reviews</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Invalid Login</td><td><code>POST /api/auth/login</code></td><td>401</td><td>401 Unauthorized</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Customer Login</td><td><code>POST /api/auth/login</code></td><td>200 + JWT</td><td>200 OK, <code>role: customer</code></td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Admin Login</td><td><code>POST /api/auth/login</code></td><td>200 + JWT</td><td>200 OK, <code>role: admin</code></td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Unauth Admin</td><td><code>GET /api/admin/stats</code></td><td>401</td><td>401 Unauthorized</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Customer &rarr; Admin</td><td><code>GET /api/admin/stats</code></td><td>403</td><td>403 Access denied</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Admin Stats</td><td><code>GET /api/admin/stats</code></td><td>200</td><td>200 OK</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Coupon Apply</td><td><code>POST /api/coupons/apply</code></td><td>10% off ₹4499</td><td>200 OK, <code>discountAmount: 350</code></td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Custom Plan Calc</td><td><code>POST /api/custom-plans/calculate</code></td><td>Weekday count &amp; discount</td><td>200 OK, 8 active days = ₹1,064 (5% off)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>My Orders</td><td><code>GET /api/orders/my-orders</code></td><td>200</td><td>200 OK, 1 order</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>My Subscriptions</td><td><code>GET /api/subscriptions/my-subscriptions</code></td><td>200</td><td>200 OK, 1 subscription</td><td><span class="badge badge-pass">PASS</span></td></tr>
+          <tr><td>Unknown API Route</td><td><code>GET /api/nonexistent-endpoint</code></td><td>404 JSON</td><td>404 JSON</td><td><span class="badge badge-pass">PASS</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top: 12px; font-size: 13px; color: var(--muted);">
+        <strong>QA Note:</strong> Unknown <code>POST /api/*</code> routes currently return Express's default HTML 404 page instead of JSON because <code>app.get('*')</code> only handles <code>GET</code> requests when <code>dist/</code> exists.
+      </p>
+    </section>
+
+    <!-- ROLE 3: CLIENT / BUSINESS OWNER -->
+    <section class="panel">
+      <h2>3. Client / Business Owner Perspective <span class="badge badge-warn">Action Needed Before Live Launch</span></h2>
+      <p class="role-sub">Brand presentation, pricing &amp; revenue protection, and operational readiness.</p>
+
+      <div class="finding good">
+        <div class="finding-head">
+          <span>Clear Value Proposition &amp; Flexible Plans</span>
+          <span class="badge badge-pass">Strong</span>
+        </div>
+        <p>Weekly (₹1,199 / ₹1,599) and Monthly (₹4,499 / ₹5,999) plans, plus the Custom Meal Plan builder with automatic volume discounts (5% for 7+ days, 15% for 28+ days) and promo code <code>DABBA10</code>, support high conversion.</p>
+      </div>
+
+      <div class="finding">
+        <div class="finding-head">
+          <span>Location Branding Mismatch (Mohali, Punjab vs. Madhya Pradesh)</span>
+          <span class="badge badge-warn">Medium</span>
+        </div>
+        <p><code>README.md</code> lists <code>Mohali, Madhya Pradesh</code> and <code>seedData.js</code> uses Indore-style pincodes (<code>452010</code>, <code>452001</code>, Vijay Nagar / Geeta Bhawan), whereas <code>Footer.jsx</code> lists <code>Phase-8, Industrial Area, Sector 73, Sahibzada Ajit Singh Nagar, Punjab 160071</code>. Align all copy and seed addresses to one city.</p>
+      </div>
+
+      <div class="finding">
+        <div class="finding-head">
+          <span>Revenue Risk from Unvalidated Prices &amp; Simulated Payments</span>
+          <span class="badge badge-fail">Blocker for Live</span>
+        </div>
+        <p>Until server-side price lookup and strict Razorpay HMAC verification (disabled simulation in production) are implemented, live online payments cannot be safely enabled.</p>
+      </div>
+    </section>
+
+    <!-- ROLE 4: END USER / CUSTOMER -->
+    <section class="panel">
+      <h2>4. End User / Customer Experience <span class="badge badge-pass">Smooth &amp; Intuitive</span></h2>
+      <p class="role-sub">First impression, navigation, readability, mobile responsiveness, and self-service flows.</p>
+
+      <div class="finding good">
+        <div class="finding-head">
+          <span>Landing Page Visual &amp; Mobile Fixes Applied</span>
+          <span class="badge badge-pass">Fixed</span>
+        </div>
+        <p>Hero overlap between the Monthly 2-Meal Plan card and `"TODAY'S KITCHEN SPECIAL"` is resolved; CTA buttons scale cleanly across mobile and desktop; Custom Plan banner badge contrast is fixed; and Footer phone link (`+91 7055711006`) and heart icon are corrected.</p>
+      </div>
+
+      <div class="finding">
+        <div class="finding-head">
+          <span>Customer Portal &amp; Checkout Flows</span>
+          <span class="badge badge-info">UX Observation</span>
+        </div>
+        <p>1-click demo login buttons make evaluation effortless, and customers can pause/resume subscriptions and track orders in <code>/dashboard</code>. Note that <code>dist/</code> and <code>node_modules/</code> are currently tracked in git, which bloats pulls—cleaning those from git tracking will speed up deployments.</p>
+      </div>
+      <div class="finding">
+        <div class="finding-head">
+          <span>Site-Wide Design &amp; Bootstrap Utility Audit (All 11 Pages)</span>
+          <span class="badge badge-warn">Multiple UI Bugs Found</span>
+        </div>
+        <p>Deep scan across <code>client/src/pages/</code> revealed non-Bootstrap/Tailwind classes silently failing across inner pages:
+          <code>py-2.5</code> / <code>px-2.5</code> / <code>py-1.5</code> (buttons &amp; badges lose padding in <code>PlansPage</code>, <code>MenuPage</code>, <code>CartPage</code>, <code>CustomPlanPage</code>, <code>LoginPage</code>, <code>RegisterPage</code>, <code>OrderConfirmationPage</code>, <code>NotFoundPage</code>),
+          <code>bg-opacity-20</code> &amp; <code>bg-opacity-15</code> (low-contrast yellow-on-white &amp; status pills in <code>CustomerDashboardPage</code> and <code>AdminDashboardPage</code>),
+          <code>max-w-xl</code> (<code>AboutPage</code>, <code>PlansPage</code>, <code>CustomPlanPage</code>),
+          <code>items-center</code> instead of <code>align-items-center</code> (<code>PlansPage</code>, <code>MenuPage</code>),
+          <code>w-sm-auto</code> &amp; <code>btn-white</code> (<code>CartPage</code>), and <code>border-dashed</code> (<code>PlansPage</code>).
+        </p>
+      </div>
+
+      <div class="finding">
+        <div class="finding-head">
+          <span>Content &amp; Regional Copy Consistency</span>
+          <span class="badge badge-warn">Needs Alignment</span>
+        </div>
+        <p>All 8 Unsplash image URLs returned <code>200 OK</code>. However, regional copy is mixed across pages: <code>AboutPage.jsx</code> says <em>"Central India's most trusted..."</em> alongside <em>"Mohali"</em>; <code>CheckoutPage</code>, <code>RegisterPage</code>, <code>CustomPlanPage</code>, <code>CustomerDashboardPage</code>, and <code>OrderConfirmationPage</code> use Indore pincodes (<code>452010</code> / <code>452001</code>) and <em>"Vijay Nagar"</em> while <code>Footer.jsx</code> uses <em>"Sahibzada Ajit Singh Nagar, Punjab 160071"</em>.</p>
+      </div>
+    </section>
+
+    <!-- PRIORITIZED ACTION PLAN -->
+    <section class="panel">
+      <h2>5. Recommended Next Steps (Priority Order)</h2>
+      <table>
+        <thead>
+          <tr><th>Priority</th><th>Item</th><th>Target File(s)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge badge-fail">P0</span></td><td>Compute order item prices &amp; totals on the server from DB <code>TiffinPlan</code> / <code>CustomPlanRequest</code> records instead of trusting <code>req.body.items[].price</code>.</td><td><code>server/routes/orderRoutes.js</code></td></tr>
+          <tr><td><span class="badge badge-fail">P0</span></td><td>Enforce strict Razorpay HMAC-SHA256 verification in production (only allow <code>order_sim_*</code> when <code>NODE_ENV !== 'production'</code>) and verify <code>order.userId === req.user.id</code>.</td><td><code>server/routes/paymentRoutes.js</code></td></tr>
+          <tr><td><span class="badge badge-fail">P0</span></td><td>Rotate Hostinger MySQL password and replace credentials in <code>config.php</code> with env-based or placeholder config.</td><td><code>config.php</code></td></tr>
+          <tr><td><span class="badge badge-warn">P1</span></td><td>Require <code>JWT_SECRET</code> in production instead of falling back to a hardcoded string; return JSON 404 for all <code>/api/*</code> methods.</td><td><code>server/middleware/authMiddleware.js</code>, <code>server/server.js</code></td></tr>
+          <tr><td><span class="badge badge-info">P2</span></td><td>Unify city/address copy (Mohali, Punjab vs. Indore/MP) across <code>README.md</code>, <code>seedData.js</code>, and <code>Footer.jsx</code>.</td><td><code>README.md</code>, <code>server/utils/seedData.js</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Generated for Dabba Roti • Verified on live dev servers (Ports 3000 &amp; 5001) • Report saved at <code>dabba-roti-4-role-audit-report.html</code>
+    </footer>
+  </div>
+</body>
+</html>
+

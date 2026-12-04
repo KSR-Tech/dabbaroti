@@ -229,7 +229,7 @@ export default function CheckoutPage() {
                   name="pincode"
                   value={formData.pincode}
                   onChange={handleInputChange}
-                  placeholder="452001"
+                  placeholder="160071"
                   className="form-control form-control-sm rounded-3 bg-light"
                 />
               </div>
@@ -374,7 +374,7 @@ export default function CheckoutPage() {
 
         {/* Right Summary */}
         <div className="col-12 col-lg-4">
-          <div className="card dr-card p-4 shadow-lg sticky-top" style={{ top: '100px' }}>
+          <div className="card dr-card p-4 shadow-lg sticky-top z-1" style={{ top: '116px' }}>
             <h5 className="font-serif fw-bold text-roast pb-2 border-bottom mb-3">Payment Breakdown</h5>
 
             <div className="d-flex flex-column gap-2 small text-muted mb-3">
@@ -402,7 +402,7 @@ export default function CheckoutPage() {
                   <span className="fw-bold text-dark fs-6 d-block">Final Payable:</span>
                   <span className="text-muted small" style={{ fontSize: '0.7rem' }}>All Taxes Included</span>
                 </div>
-                <span className="fs-2 fw-black text-secondary font-serif">
+                <span className="fs-2 text-secondary font-serif">
                   ₹{total.toLocaleString()}
                 </span>
               </div>

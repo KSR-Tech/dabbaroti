@@ -48,7 +48,13 @@ Under **Environment Variables** in the Node.js application section, add:
 ```env
 NODE_ENV=production
 PORT=5001
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/dabbaroti?retryWrites=true&w=majority
+DB_DIALECT=sqlite
+# Or for Hostinger MySQL:
+# DB_DIALECT=mysql
+# DB_HOST=localhost
+# DB_USER=uXXXX_dabbaroti
+# DB_PASSWORD=your_mysql_password
+# DB_NAME=uXXXX_dabbaroti
 JWT_SECRET=your_super_secure_random_jwt_secret_key_2026
 RAZORPAY_KEY_ID=your_live_razorpay_key_id
 RAZORPAY_KEY_SECRET=your_live_razorpay_key_secret
@@ -97,7 +103,7 @@ Update with your live credentials:
 ```env
 PORT=5001
 NODE_ENV=production
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/dabbaroti?retryWrites=true&w=majority
+DB_DIALECT=sqlite
 JWT_SECRET=your_secure_jwt_secret_key
 RAZORPAY_KEY_ID=rzp_live_your_actual_key
 RAZORPAY_KEY_SECRET=your_actual_secret
@@ -139,18 +145,25 @@ pm2 startup
 
 ---
 
-## 🗄️ Database Setup (MongoDB Atlas)
+## 🗄️ Database Setup (SQL Database)
 
-Since Hostinger shared hosting does not run a local MongoDB service, use **MongoDB Atlas** (100% Free M0 Tier):
-1. Go to [https://www.mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas) and sign up/log in.
-2. Click **Create a Database** → Select **M0 (Free)**.
-3. Under **Security** → **Database Access**, create a user (e.g. `dabbaroti_admin`) and password.
-4. Under **Network Access**, click **Add IP Address** → Choose **Allow Access from Anywhere (`0.0.0.0/0`)** so Hostinger can connect.
-5. Click **Connect** → **Drivers** (Node.js) → Copy the connection string:
-   ```
-   mongodb+srv://dabbaroti_admin:<password>@cluster0.abcde.mongodb.net/dabbaroti?retryWrites=true&w=majority
-   ```
-6. Add this string as `MONGODB_URI` in your production environment variables.
+Dabba Roti uses a SQL database powered by **Sequelize**:
+1. **SQLite (Zero Setup - Recommended for Instant Deployment)**:
+   - Requires no separate database server or signup.
+   - Automatically initializes and creates the persistent SQLite database file in `server/data/dabbaroti.sqlite`.
+   - Default setting (`DB_DIALECT=sqlite`).
+
+2. **Hostinger MySQL Database (Optional)**:
+   - In Hostinger hPanel, go to **Databases** → **MySQL Databases**.
+   - Create a new database name, username, and password.
+   - In your `.env` or hPanel Environment Variables, add:
+     ```env
+     DB_DIALECT=mysql
+     DB_HOST=localhost
+     DB_USER=uXXXX_dbuser
+     DB_PASSWORD=your_password
+     DB_NAME=uXXXX_dbname
+     ```
 
 ---
 

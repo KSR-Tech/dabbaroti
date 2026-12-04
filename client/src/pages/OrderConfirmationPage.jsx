@@ -22,7 +22,7 @@ export default function OrderConfirmationPage() {
         <div className="logo-badge" style={{ width: '64px', height: '64px', borderWidth: '3px' }}>
           <img src="/logo.jpg" alt="Dabba Roti Logo" />
         </div>
-        <div className="rounded-circle bg-success bg-opacity-15 text-success d-flex align-items-center justify-content-center shadow-sm" style={{ width: '56px', height: '56px' }}>
+        <div className="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center shadow-sm" style={{ width: '56px', height: '56px' }}>
           <CheckCircle2 size={32} strokeWidth={2.5} />
         </div>
       </div>
@@ -49,7 +49,7 @@ export default function OrderConfirmationPage() {
             <div className="font-monospace fw-bold text-dark fs-6">{orderNumber}</div>
           </div>
           <div className="text-end">
-            <span className="badge bg-success bg-opacity-15 text-success py-2 px-3 fw-bold small">
+            <span className="badge bg-success bg-opacity-10 text-success py-2 px-3 fw-bold small">
               {isPaid || order?.paymentStatus === 'paid' ? 'Paid Online (Razorpay)' : 'Pay on Delivery (COD)'}
             </span>
           </div>
@@ -63,7 +63,7 @@ export default function OrderConfirmationPage() {
           </div>
           <p className="text-muted mb-0 ps-3">
             {order?.deliveryAddress?.name && <strong className="text-dark">{order.deliveryAddress.name} • </strong>}
-            {order?.deliveryAddress?.street || 'Mohali Central'}, {order?.deliveryAddress?.area || 'Vijay Nagar'}, Mohali - {order?.deliveryAddress?.pincode || '452010'}
+            {order?.deliveryAddress?.street || 'Phase-8, Sector 73'}, {order?.deliveryAddress?.area || 'Industrial Area'}, Mohali - {order?.deliveryAddress?.pincode || '160071'}
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export default function OrderConfirmationPage() {
         <div className="d-flex justify-content-between align-items-center pt-3 border-top">
           <div>
             <span className="text-muted small d-block" style={{ fontSize: '0.75rem' }}>Total Subscription Amount</span>
-            <span className="fs-3 fw-black text-secondary font-serif">₹{order?.totalAmount?.toLocaleString() || '3,500'}</span>
+            <span className="fs-3 text-secondary font-serif">₹{order?.totalAmount?.toLocaleString() || '4,499'}</span>
           </div>
           <div className="badge rounded-pill bg-cream text-roast border py-2 px-3 fw-bold d-flex align-items-center gap-1">
             <ShieldCheck size={14} className="text-success" />
@@ -104,11 +104,11 @@ export default function OrderConfirmationPage() {
       </div>
 
       <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-        <Link to="/dashboard" className="btn btn-roast px-4 py-2.5 rounded-3 fw-bold small d-inline-flex align-items-center justify-content-center gap-2">
+        <Link to="/dashboard" className="btn btn-roast px-4 py-2 rounded-3 fw-bold small d-inline-flex align-items-center justify-content-center gap-2">
           <span>Go to Customer Dashboard</span>
           <ArrowRight size={16} />
         </Link>
-        <Link to="/" className="btn btn-outline-secondary px-4 py-2.5 rounded-3 fw-bold small">
+        <Link to="/" className="btn btn-outline-secondary px-4 py-2 rounded-3 fw-bold small">
           Back to Home
         </Link>
       </div>

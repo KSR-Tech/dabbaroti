@@ -1,20 +1,89 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const tiffinPlanSchema = new mongoose.Schema({
-  title: { type: String, required: true, trim: true },
-  type: { type: String, enum: ['weekly', 'monthly', 'custom'], required: true },
-  mealsPerDay: { type: Number, required: true, min: 1, max: 3 },
-  price: { type: Number, required: true },
-  durationDays: { type: Number, required: true }, // e.g. 7 for weekly, 30 for monthly
-  description: { type: String, required: true },
-  features: [{ type: String }],
-  includedMeals: [{ type: String }], // ['lunch', 'dinner'] or ['breakfast', 'lunch', 'dinner']
-  image: { type: String, default: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80' },
-  isPopular: { type: Boolean, default: false },
-  badge: { type: String, default: '' },
-  isActive: { type: Boolean, default: true }
+const TiffinPlan = sequelize.define('TiffinPlan', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  _id: {
+    type: DataTypes.VIRTUAL,
+    get() {
+      return this.id ? String(this.id) : null;
+    },
+  },
+  title: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  type: {
+    type: DataTypes.STRING,
+    allowNull: false, // 'weekly', 'monthly', 'custom'
+  },
+  mealsPerDay: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 2,
+  },
+  price: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  durationDays: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  description: {
+    type: DataTypes.TEXT,
+    allowNull: false,
+  },
+  features: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('features');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
+  includedMeals: {
+    type: DataTypes.JSON,
+    defaultValue: [],
+    get() {
+      const raw = this.getDataValue('includedMeals');
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return []; }
+      }
+      return raw || [];
+    },
+  },
+  image: {
+    type: DataTypes.STRING,
+    defaultValue: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+  },
+  isPopular: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  badge: {
+    type: DataTypes.STRING,
+    defaultValue: '',
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true,
+  },
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
-module.exports = mongoose.model('TiffinPlan', tiffinPlanSchema);
+TiffinPlan.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  values._id = this.id ? String(this.id) : null;
+  return values;
+};
+
+module.exports = TiffinPlan;

@@ -1,13 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
-const Order = require('../models/Order');
-const Subscription = require('../models/Subscription');
-const Coupon = require('../models/Coupon');
-const mockStore = require('../utils/mockStore');
+const { Op } = require('sequelize');
+const { Order, Subscription, Coupon, User, TiffinPlan, MenuItem, CustomPlanRequest } = require('../models');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { notifyUser, notifyAdmins } = require('../utils/notify');
 
-// Helper to generate readable Order & Subscription ID
 const generateOrderNumber = () => 'DR-ORD-' + Date.now().toString().slice(-6) + Math.floor(100 + Math.random() * 900);
 const generateSubNumber = () => 'SUB-DR-' + Date.now().toString().slice(-6) + Math.floor(100 + Math.random() * 900);
 
@@ -29,22 +26,69 @@ router.post('/', protect, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Valid delivery address is required' });
     }
 
-    // Calculate subtotal
+    // Compute authoritative prices from DB records (never trust client-supplied prices)
     let subtotal = 0;
-    items.forEach(item => {
-      subtotal += (item.price || 0) * (item.quantity || 1);
-    });
+    const normalizedItems = [];
+
+    for (const item of items) {
+      const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+      let unitPrice = null;
+      let resolvedName = item.name || item.title;
+      let resolvedType = item.type;
+      let resolvedDuration = item.durationDays;
+      let resolvedMealsPerDay = item.mealsPerDay;
+      let resolvedIncludedMeals = item.selectedMeals;
+      let resolvedPlanId = item.planId ? (Number(item.planId) || null) : null;
+
+      if (item.itemType === 'plan' || item.type === 'weekly' || item.type === 'monthly') {
+        const lookupId = Number(item.planId || item._id || item.id);
+        const plan = lookupId ? await TiffinPlan.findByPk(lookupId) : null;
+        if (!plan || plan.isActive === false) {
+          return res.status(400).json({ success: false, message: 'Invalid or unavailable tiffin plan in cart' });
+        }
+        unitPrice = Number(plan.price);
+        resolvedName = plan.title;
+        resolvedType = plan.type;
+        resolvedDuration = plan.durationDays;
+        resolvedMealsPerDay = plan.mealsPerDay;
+        resolvedIncludedMeals = plan.includedMeals;
+        resolvedPlanId = plan.id;
+      } else if (item.itemType === 'custom_plan') {
+        const lookupId = Number(item.customPlanId || item._id || item.id);
+        const customReq = lookupId ? await CustomPlanRequest.findOne({ where: { id: lookupId, userId: req.user.id } }) : null;
+        if (!customReq || customReq.status !== 'approved') {
+          return res.status(400).json({ success: false, message: 'Custom plan must be approved before ordering' });
+        }
+        unitPrice = Number(customReq.finalPrice || customReq.estimatedPrice);
+      } else {
+        const lookupId = Number(item.menuItemId || item._id || item.id);
+        const menuItem = lookupId ? await MenuItem.findByPk(lookupId) : null;
+        if (!menuItem || menuItem.isAvailable === false) {
+          return res.status(400).json({ success: false, message: 'Invalid or unavailable menu item in cart' });
+        }
+        unitPrice = Number(menuItem.price);
+        resolvedName = menuItem.name;
+      }
+
+      subtotal += unitPrice * qty;
+      normalizedItems.push({
+        ...item,
+        name: resolvedName,
+        type: resolvedType,
+        planId: resolvedPlanId,
+        durationDays: resolvedDuration,
+        mealsPerDay: resolvedMealsPerDay,
+        selectedMeals: resolvedIncludedMeals,
+        price: unitPrice,
+        quantity: qty
+      });
+    }
 
     // Check discount
     let discount = 0;
     if (couponCode) {
       const codeUpper = couponCode.toUpperCase().trim();
-      let coupon;
-      if (mongoose.connection.readyState === 1) {
-        coupon = await Coupon.findOne({ code: codeUpper, isActive: true });
-      } else {
-        coupon = mockStore.coupons.find(c => c.code === codeUpper && c.isActive);
-      }
+      const coupon = await Coupon.findOne({ where: { code: codeUpper, isActive: true } });
 
       if (coupon && subtotal >= (coupon.minOrderAmount || 0)) {
         discount = Math.min(coupon.maxDiscount || 500, Math.round((subtotal * coupon.discountPercent) / 100));
@@ -58,10 +102,10 @@ router.post('/', protect, async (req, res) => {
     const orderNumber = generateOrderNumber();
     const isCod = paymentMethod === 'cod';
 
-    const orderData = {
+    const createdOrder = await Order.create({
       orderNumber,
-      user: req.user._id,
-      items,
+      userId: req.user.id,
+      items: normalizedItems,
       deliveryAddress,
       deliverySlot: deliverySlot || {
         breakfast: '07:30 AM - 08:30 AM',
@@ -75,93 +119,64 @@ router.post('/', protect, async (req, res) => {
       couponCode: couponCode || '',
       totalAmount,
       paymentMethod: paymentMethod || 'razorpay',
-      paymentStatus: isCod ? 'pending' : 'pending',
+      paymentStatus: 'pending',
       orderStatus: isCod ? 'confirmed' : 'placed'
-    };
+    });
 
-    let createdOrder;
-    let createdSubscriptions = [];
+    const createdSubscriptions = [];
 
-    if (mongoose.connection.readyState === 1) {
-      createdOrder = await Order.create(orderData);
+    // Create subscriptions for plan items
+    for (const item of normalizedItems) {
+      if (item.itemType === 'plan' || item.type === 'weekly' || item.type === 'monthly' || item.itemType === 'custom_plan') {
+        const duration = item.durationDays || (item.type === 'weekly' ? 7 : 30);
+        const start = item.startDate ? new Date(item.startDate) : new Date();
+        const end = item.endDate ? new Date(item.endDate) : new Date(start.getTime() + duration * 24 * 60 * 60 * 1000);
 
-      // Create subscriptions for plan items
-      for (const item of items) {
-        if (item.itemType === 'plan' || item.type === 'weekly' || item.type === 'monthly' || item.itemType === 'custom_plan') {
-          const duration = item.durationDays || (item.type === 'weekly' ? 7 : 30);
-          const start = item.startDate ? new Date(item.startDate) : new Date();
-          const end = item.endDate ? new Date(item.endDate) : new Date(start.getTime() + duration * 24 * 60 * 60 * 1000);
-
-          const sub = await Subscription.create({
-            subscriptionNumber: generateSubNumber(),
-            user: req.user._id,
-            order: createdOrder._id,
-            plan: item.planId,
-            planTitle: item.name,
-            planType: item.type || (duration <= 7 ? 'weekly' : 'monthly'),
-            mealsPerDay: item.mealsPerDay || 2,
-            selectedMeals: item.selectedMeals || ['lunch', 'dinner'],
-            startDate: start,
-            endDate: end,
-            totalDays: duration,
-            remainingDays: duration,
-            deliveryAddress,
-            deliverySlot: orderData.deliverySlot,
-            status: isCod ? 'active' : 'active'
-          });
-          createdSubscriptions.push(sub);
-        }
+        const sub = await Subscription.create({
+          subscriptionNumber: generateSubNumber(),
+          userId: req.user.id,
+          orderId: createdOrder.id,
+          planId: item.planId ? (Number(item.planId) || null) : null,
+          planTitle: item.name,
+          planType: item.type || (duration <= 7 ? 'weekly' : 'monthly'),
+          mealsPerDay: item.mealsPerDay || 2,
+          selectedMeals: item.selectedMeals || ['lunch', 'dinner'],
+          startDate: start,
+          endDate: end,
+          totalDays: duration,
+          remainingDays: duration,
+          deliveryAddress,
+          deliverySlot: createdOrder.deliverySlot,
+          status: 'active'
+        });
+        createdSubscriptions.push(sub);
       }
-
-      return res.status(201).json({
-        success: true,
-        order: createdOrder,
-        subscriptions: createdSubscriptions
-      });
-    } else {
-      createdOrder = {
-        _id: '6650000000000000' + Math.floor(10000000 + Math.random() * 90000000),
-        ...orderData,
-        createdAt: new Date()
-      };
-      mockStore.orders.unshift(createdOrder);
-
-      for (const item of items) {
-        if (item.itemType === 'plan' || item.type === 'weekly' || item.type === 'monthly' || item.itemType === 'custom_plan') {
-          const duration = item.durationDays || (item.type === 'weekly' ? 7 : 30);
-          const start = item.startDate ? new Date(item.startDate) : new Date();
-          const end = item.endDate ? new Date(item.endDate) : new Date(start.getTime() + duration * 24 * 60 * 60 * 1000);
-
-          const sub = {
-            _id: '6650000000000000' + Math.floor(10000000 + Math.random() * 90000000),
-            subscriptionNumber: generateSubNumber(),
-            user: req.user._id,
-            order: createdOrder._id,
-            planTitle: item.name,
-            planType: item.type || (duration <= 7 ? 'weekly' : 'monthly'),
-            mealsPerDay: item.mealsPerDay || 2,
-            selectedMeals: item.selectedMeals || ['lunch', 'dinner'],
-            startDate: start,
-            endDate: end,
-            totalDays: duration,
-            remainingDays: duration,
-            deliveryAddress,
-            deliverySlot: orderData.deliverySlot,
-            status: 'active',
-            pauseHistory: [],
-            createdAt: new Date()
-          };
-          mockStore.subscriptions.unshift(sub);
-          createdSubscriptions.push(sub);
-        }
-      }
-
-      return res.status(201).json({
-        success: true,
-        order: createdOrder,
-        subscriptions: createdSubscriptions
-      });
     }
+
+    // Notify admin & customer about the new order & subscriptions
+    const planSummary = createdSubscriptions.length > 0
+      ? createdSubscriptions.map(s => s.planTitle).join(', ')
+      : normalizedItems.map(i => i.name).join(', ');
+
+    await notifyAdmins({
+      type: 'order',
+      title: `New Order ${createdOrder.orderNumber}`,
+      message: `${req.user.name} placed order ${createdOrder.orderNumber} (${planSummary}) for ₹${createdOrder.totalAmount}.`,
+      metadata: { orderId: createdOrder.id, orderNumber: createdOrder.orderNumber, amount: createdOrder.totalAmount }
+    });
+
+    await notifyUser(req.user.id, {
+      type: 'subscription',
+      title: createdSubscriptions.length > 0 ? 'Tiffin Subscription Confirmed!' : 'Order Confirmed!',
+      message: `Your order ${createdOrder.orderNumber} (${planSummary}) for ₹${createdOrder.totalAmount} has been received.`,
+      metadata: { orderId: createdOrder.id, orderNumber: createdOrder.orderNumber }
+    });
+
+    return res.status(201).json({
+      success: true,
+      order: createdOrder,
+      subscriptions: createdSubscriptions
+    });
   } catch (error) {
     console.error('Order creation error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -173,13 +188,11 @@ router.post('/', protect, async (req, res) => {
 // @access  Private
 router.get('/my-orders', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
-      return res.json({ success: true, count: orders.length, data: orders });
-    } else {
-      const orders = mockStore.orders.filter(o => o.user.toString() === req.user._id.toString());
-      return res.json({ success: true, count: orders.length, data: orders });
-    }
+    const orders = await Order.findAll({
+      where: { userId: req.user.id },
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: orders.length, data: orders });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -190,15 +203,19 @@ router.get('/my-orders', protect, async (req, res) => {
 // @access  Private
 router.get('/:id', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const order = await Order.findById(req.params.id).populate('user', 'name email phone');
-      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-      return res.json({ success: true, data: order });
-    } else {
-      const order = mockStore.orders.find(o => o._id.toString() === req.params.id || o.orderNumber === req.params.id);
-      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-      return res.json({ success: true, data: order });
-    }
+    const param = req.params.id;
+    const isNum = !isNaN(param);
+    const where = isNum
+      ? { [Op.or]: [{ id: Number(param) }, { orderNumber: param }] }
+      : { orderNumber: param };
+
+    const order = await Order.findOne({
+      where,
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'phone'] }]
+    });
+
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+    return res.json({ success: true, data: order });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -209,12 +226,11 @@ router.get('/:id', protect, async (req, res) => {
 // @access  Private/Admin
 router.get('/', protect, adminOnly, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const orders = await Order.find().populate('user', 'name email phone').sort({ createdAt: -1 });
-      return res.json({ success: true, count: orders.length, data: orders });
-    } else {
-      return res.json({ success: true, count: mockStore.orders.length, data: mockStore.orders });
-    }
+    const orders = await Order.findAll({
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'phone'] }],
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: orders.length, data: orders });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -227,24 +243,14 @@ router.put('/:id/status', protect, adminOnly, async (req, res) => {
   try {
     const { orderStatus, paymentStatus } = req.body;
 
-    if (mongoose.connection.readyState === 1) {
-      const order = await Order.findById(req.params.id);
-      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+    const order = await Order.findByPk(req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
-      if (orderStatus) order.orderStatus = orderStatus;
-      if (paymentStatus) order.paymentStatus = paymentStatus;
+    if (orderStatus) order.orderStatus = orderStatus;
+    if (paymentStatus) order.paymentStatus = paymentStatus;
 
-      const updated = await order.save();
-      return res.json({ success: true, data: updated });
-    } else {
-      const order = mockStore.orders.find(o => o._id.toString() === req.params.id);
-      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-
-      if (orderStatus) order.orderStatus = orderStatus;
-      if (paymentStatus) order.paymentStatus = paymentStatus;
-
-      return res.json({ success: true, data: order });
-    }
+    await order.save();
+    return res.json({ success: true, data: order });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

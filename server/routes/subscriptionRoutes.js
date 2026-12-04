@@ -1,22 +1,19 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
-const Subscription = require('../models/Subscription');
-const mockStore = require('../utils/mockStore');
+const { Subscription, User } = require('../models');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { notifyUser, notifyAdmins } = require('../utils/notify');
 
 // @route   GET /api/subscriptions/my-subscriptions
 // @desc    Get customer's subscriptions
 // @access  Private
 router.get('/my-subscriptions', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const subs = await Subscription.find({ user: req.user._id }).sort({ createdAt: -1 });
-      return res.json({ success: true, count: subs.length, data: subs });
-    } else {
-      const subs = mockStore.subscriptions.filter(s => s.user.toString() === req.user._id.toString());
-      return res.json({ success: true, count: subs.length, data: subs });
-    }
+    const subs = await Subscription.findAll({
+      where: { userId: req.user.id },
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: subs.length, data: subs });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -29,33 +26,34 @@ router.put('/:id/pause', protect, async (req, res) => {
   try {
     const { pausedFrom, pausedUntil, reason } = req.body;
 
-    if (mongoose.connection.readyState === 1) {
-      const sub = await Subscription.findOne({ _id: req.params.id, user: req.user._id });
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    const sub = await Subscription.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
 
-      sub.status = 'paused';
-      sub.pauseHistory.push({
-        pausedFrom: pausedFrom ? new Date(pausedFrom) : new Date(),
-        pausedUntil: pausedUntil ? new Date(pausedUntil) : new Date(Date.now() + 3*24*60*60*1000),
-        reason: reason || 'Customer requested temporary pause'
-      });
+    sub.status = 'paused';
+    const history = [...(sub.pauseHistory || [])];
+    history.push({
+      pausedFrom: pausedFrom ? new Date(pausedFrom) : new Date(),
+      pausedUntil: pausedUntil ? new Date(pausedUntil) : new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+      reason: reason || 'Customer requested temporary pause'
+    });
+    sub.pauseHistory = history;
 
-      const updated = await sub.save();
-      return res.json({ success: true, message: 'Subscription paused successfully', data: updated });
-    } else {
-      const sub = mockStore.subscriptions.find(s => s._id.toString() === req.params.id && s.user.toString() === req.user._id.toString());
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    await sub.save();
 
-      sub.status = 'paused';
-      if (!sub.pauseHistory) sub.pauseHistory = [];
-      sub.pauseHistory.push({
-        pausedFrom: pausedFrom ? new Date(pausedFrom) : new Date(),
-        pausedUntil: pausedUntil ? new Date(pausedUntil) : new Date(Date.now() + 3*24*60*60*1000),
-        reason: reason || 'Customer requested temporary pause'
-      });
+    await notifyAdmins({
+      type: 'subscription',
+      title: 'Subscription Paused',
+      message: `${req.user.name} paused subscription ${sub.subscriptionNumber} (${sub.planTitle}). Reason: ${reason || 'Not specified'}.`,
+      metadata: { subscriptionId: sub.id, subscriptionNumber: sub.subscriptionNumber }
+    });
+    await notifyUser(req.user.id, {
+      type: 'subscription',
+      title: 'Subscription Paused',
+      message: `Your subscription ${sub.subscriptionNumber} (${sub.planTitle}) has been paused.`,
+      metadata: { subscriptionId: sub.id }
+    });
 
-      return res.json({ success: true, message: 'Subscription paused successfully', data: sub });
-    }
+    return res.json({ success: true, message: 'Subscription paused successfully', data: sub });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -66,20 +64,26 @@ router.put('/:id/pause', protect, async (req, res) => {
 // @access  Private
 router.put('/:id/resume', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const sub = await Subscription.findOne({ _id: req.params.id, user: req.user._id });
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    const sub = await Subscription.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
 
-      sub.status = 'active';
-      const updated = await sub.save();
-      return res.json({ success: true, message: 'Subscription resumed successfully', data: updated });
-    } else {
-      const sub = mockStore.subscriptions.find(s => s._id.toString() === req.params.id && s.user.toString() === req.user._id.toString());
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    sub.status = 'active';
+    await sub.save();
 
-      sub.status = 'active';
-      return res.json({ success: true, message: 'Subscription resumed successfully', data: sub });
-    }
+    await notifyAdmins({
+      type: 'subscription',
+      title: 'Subscription Resumed',
+      message: `${req.user.name} resumed subscription ${sub.subscriptionNumber} (${sub.planTitle}).`,
+      metadata: { subscriptionId: sub.id, subscriptionNumber: sub.subscriptionNumber }
+    });
+    await notifyUser(req.user.id, {
+      type: 'subscription',
+      title: 'Subscription Resumed',
+      message: `Your subscription ${sub.subscriptionNumber} (${sub.planTitle}) is active again!`,
+      metadata: { subscriptionId: sub.id }
+    });
+
+    return res.json({ success: true, message: 'Subscription resumed successfully', data: sub });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -90,20 +94,26 @@ router.put('/:id/resume', protect, async (req, res) => {
 // @access  Private
 router.put('/:id/cancel', protect, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const sub = await Subscription.findOne({ _id: req.params.id, user: req.user._id });
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    const sub = await Subscription.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
 
-      sub.status = 'cancelled';
-      const updated = await sub.save();
-      return res.json({ success: true, message: 'Subscription cancelled', data: updated });
-    } else {
-      const sub = mockStore.subscriptions.find(s => s._id.toString() === req.params.id && s.user.toString() === req.user._id.toString());
-      if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    sub.status = 'cancelled';
+    await sub.save();
 
-      sub.status = 'cancelled';
-      return res.json({ success: true, message: 'Subscription cancelled', data: sub });
-    }
+    await notifyAdmins({
+      type: 'subscription',
+      title: 'Subscription Cancelled',
+      message: `${req.user.name} cancelled subscription ${sub.subscriptionNumber} (${sub.planTitle}).`,
+      metadata: { subscriptionId: sub.id, subscriptionNumber: sub.subscriptionNumber }
+    });
+    await notifyUser(req.user.id, {
+      type: 'subscription',
+      title: 'Subscription Cancelled',
+      message: `Your subscription ${sub.subscriptionNumber} (${sub.planTitle}) has been cancelled.`,
+      metadata: { subscriptionId: sub.id }
+    });
+
+    return res.json({ success: true, message: 'Subscription cancelled', data: sub });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -114,12 +124,44 @@ router.put('/:id/cancel', protect, async (req, res) => {
 // @access  Private/Admin
 router.get('/', protect, adminOnly, async (req, res) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const subs = await Subscription.find().populate('user', 'name email phone').sort({ createdAt: -1 });
-      return res.json({ success: true, count: subs.length, data: subs });
-    } else {
-      return res.json({ success: true, count: mockStore.subscriptions.length, data: mockStore.subscriptions });
+    const subs = await Subscription.findAll({
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'phone'] }],
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, count: subs.length, data: subs });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   PUT /api/subscriptions/:id/admin-update
+// @desc    Admin update subscription status, remainingDays, endDate, or totalDays
+// @access  Private/Admin
+router.put('/:id/admin-update', protect, adminOnly, async (req, res) => {
+  try {
+    const sub = await Subscription.findByPk(req.params.id);
+    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
+
+    const { status, remainingDays, totalDays, endDate, startDate, selectedMeals } = req.body;
+    if (status && ['active', 'paused', 'completed', 'cancelled'].includes(status)) {
+      sub.status = status;
     }
+    if (remainingDays !== undefined) sub.remainingDays = Math.max(0, Number(remainingDays));
+    if (totalDays !== undefined) sub.totalDays = Math.max(1, Number(totalDays));
+    if (endDate) sub.endDate = new Date(endDate);
+    if (startDate) sub.startDate = new Date(startDate);
+    if (Array.isArray(selectedMeals)) sub.selectedMeals = selectedMeals;
+
+    await sub.save();
+
+    await notifyUser(sub.userId, {
+      type: 'subscription',
+      title: 'Subscription Updated by Admin',
+      message: `Your subscription ${sub.subscriptionNumber} (${sub.planTitle}) was updated. Status: ${sub.status}, Remaining days: ${sub.remainingDays}.`,
+      metadata: { subscriptionId: sub.id }
+    });
+
+    return res.json({ success: true, data: sub });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

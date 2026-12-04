@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -11,34 +12,65 @@ import {
   PauseCircle,
   PlayCircle,
   Plus,
-  MapPin
+  MapPin,
+  Truck,
+  CreditCard,
+  Bell,
+  CheckCircle2,
+  CheckCheck
 } from 'lucide-react';
 
 export default function CustomerDashboardPage() {
   const { user, refreshProfile } = useAuth();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState('subscriptions');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'subscriptions');
   const [subscriptions, setSubscriptions] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customRequests, setCustomRequests] = useState([]);
+  const [deliveries, setDeliveries] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [paymentSummary, setPaymentSummary] = useState({ totalBilled: 0, totalPaid: 0, pendingBalance: 0 });
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [newAddress, setNewAddress] = useState({ street: '', area: '', pincode: '', landmark: '' });
 
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam) setActiveTab(tabParam);
+  }, [searchParams]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setSearchParams(tabId === 'subscriptions' ? {} : { tab: tabId });
+  };
+
   const loadDashboardData = async () => {
     setLoading(true);
     try {
-      const [subsRes, ordersRes, customRes] = await Promise.all([
+      const results = await Promise.allSettled([
         api.getMySubscriptions(),
         api.getMyOrders(),
-        api.getMyCustomRequests()
+        api.getMyCustomRequests(),
+        api.getMyDeliveries(),
+        api.getMyPayments(),
+        api.getNotifications()
       ]);
 
-      if (subsRes.success) setSubscriptions(subsRes.data || []);
-      if (ordersRes.success) setOrders(ordersRes.data || []);
-      if (customRes.success) setCustomRequests(customRes.data || []);
+      const val = (idx) => (results[idx]?.status === 'fulfilled' && results[idx].value?.success ? results[idx].value : null);
+
+      if (val(0)) setSubscriptions(val(0).data || []);
+      if (val(1)) setOrders(val(1).data || []);
+      if (val(2)) setCustomRequests(val(2).data || []);
+      if (val(3)) setDeliveries(val(3).data || []);
+      if (val(4)) {
+        setPayments(val(4).data || []);
+        if (val(4).summary) setPaymentSummary(val(4).summary);
+      }
+      if (val(5)) setNotifications(val(5).data || []);
     } catch (err) {
       console.error('Failed to load customer dashboard data:', err);
     } finally {
@@ -120,7 +152,7 @@ export default function CustomerDashboardPage() {
               {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </div>
             <div>
-              <span className="badge rounded-pill bg-white bg-opacity-20 text-warning px-3 py-1 fw-bold text-uppercase small mb-1">
+              <span className="badge rounded-pill bg-terracotta text-white px-3 py-1 fw-bold text-uppercase small mb-1">
                 Customer Portal
               </span>
               <h3 className="font-serif fw-bold text-white mb-0">Namaste, {user?.name}!</h3>
@@ -130,7 +162,7 @@ export default function CustomerDashboardPage() {
 
           <button
             onClick={loadDashboardData}
-            className="btn btn-outline-light btn-sm rounded-pill px-3 py-1.5 fw-bold d-flex align-items-center gap-2"
+            className="btn btn-outline-light btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-2"
           >
             <RefreshCw size={14} className={loading ? 'spinner-border spinner-border-sm' : ''} />
             <span>Sync Live Data</span>
@@ -142,8 +174,11 @@ export default function CustomerDashboardPage() {
       <div className="d-flex flex-wrap gap-2 mb-4">
         {[
           { id: 'subscriptions', label: `Active Plans (${subscriptions.length})`, icon: Calendar },
+          { id: 'deliveries', label: `Deliveries (${deliveries.length})`, icon: Truck },
+          { id: 'payments', label: `Payments & Balance`, icon: CreditCard },
           { id: 'orders', label: `Orders (${orders.length})`, icon: ShoppingBag },
           { id: 'custom_requests', label: `Custom Requests (${customRequests.length})`, icon: Sliders },
+          { id: 'notifications', label: `Notifications (${notifications.filter(n => !n.isRead).length})`, icon: Bell },
           { id: 'profile', label: 'Addresses & Profile', icon: User }
         ].map((tab) => {
           const Icon = tab.icon;
@@ -151,7 +186,7 @@ export default function CustomerDashboardPage() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`btn btn-sm rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-2 ${isCurrent ? 'btn-roast' : 'btn-light border text-dark'
                 }`}
             >
@@ -186,7 +221,7 @@ export default function CustomerDashboardPage() {
                         <h5 className="font-serif fw-bold text-roast mb-0">{sub.planTitle}</h5>
                         <span className="font-monospace text-muted small" style={{ fontSize: '0.7rem' }}>{sub.subscriptionNumber}</span>
                       </div>
-                      <span className={`badge rounded-pill text-uppercase px-2.5 py-1 fw-bold ${sub.status === 'active' ? 'bg-success bg-opacity-15 text-success' : 'bg-warning bg-opacity-15 text-warning'
+                      <span className={`badge rounded-pill text-uppercase px-2 py-1 fw-bold ${sub.status === 'active' ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-warning'
                         }`}>
                         ● {sub.status}
                       </span>
@@ -207,6 +242,31 @@ export default function CustomerDashboardPage() {
                       <div><strong>Meals:</strong> {sub.mealsPerDay} Meals/Day ({sub.selectedMeals?.join(' + ')})</div>
                       <div><strong>Address:</strong> {sub.deliveryAddress?.street || 'Mohali'}</div>
                     </div>
+
+                    {(() => {
+                      const totalDays = sub.totalDays || 30;
+                      const remaining = sub.remainingDays ?? totalDays;
+                      const delivered = Math.max(0, totalDays - remaining);
+                      const pct = Math.min(100, Math.round((delivered / totalDays) * 100));
+                      return (
+                        <div className="p-3 rounded-3 bg-cream border mb-3">
+                          <div className="d-flex justify-content-between align-items-center small fw-bold mb-1">
+                            <span className="text-roast">Tiffin Progress: {delivered}/{totalDays} Days Delivered</span>
+                            <span className="text-secondary">{remaining} Left</span>
+                          </div>
+                          <div className="progress" style={{ height: '8px' }}>
+                            <div
+                              className="progress-bar bg-success"
+                              role="progressbar"
+                              style={{ width: `${pct}%` }}
+                              aria-valuenow={pct}
+                              aria-valuemin="0"
+                              aria-valuemax="100"
+                            ></div>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {sub.pauseHistory?.length > 0 && (
                       <div className="p-2 bg-warning bg-opacity-10 text-dark rounded-2 small mb-3" style={{ fontSize: '0.75rem' }}>
@@ -250,6 +310,186 @@ export default function CustomerDashboardPage() {
         </div>
       )}
 
+      {/* Tab 1b: Delivery History */}
+      {activeTab === 'deliveries' && (
+        <div className="card dr-card overflow-hidden">
+          <div className="card-header bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 className="font-serif fw-bold text-roast mb-0 fs-6">Daily Tiffin Delivery History</h5>
+            <span className="badge bg-light text-dark border small">{deliveries.length} Records</span>
+          </div>
+          {deliveries.length === 0 ? (
+            <div className="p-5 text-center text-muted small">
+              <Truck size={40} className="text-muted mx-auto mb-2" />
+              <p className="mb-0">No delivery records logged yet. Your daily tiffin deliveries will appear here once dispatched.</p>
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-hover align-middle small mb-0">
+                <thead className="table-light">
+                  <tr className="text-roast fw-bold">
+                    <th className="py-3 px-3">Date</th>
+                    <th className="py-3 px-3">Meal</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-3">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deliveries.map((del) => (
+                    <tr key={del._id || del.id}>
+                      <td className="py-3 px-3 fw-bold text-dark">{new Date(del.deliveryDate).toLocaleDateString()}</td>
+                      <td className="py-3 px-3 text-capitalize fw-semibold">{del.mealType}</td>
+                      <td className="py-3 px-3">
+                        <span className={`badge rounded-pill text-uppercase px-2 py-1 fw-bold ${
+                          del.status === 'delivered'
+                            ? 'bg-success bg-opacity-10 text-success'
+                            : del.status === 'skipped'
+                              ? 'bg-warning bg-opacity-10 text-warning'
+                              : del.status === 'missed'
+                                ? 'bg-danger bg-opacity-10 text-danger'
+                                : 'bg-secondary bg-opacity-10 text-secondary'
+                        }`}>
+                          {del.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-muted">{del.adminNotes || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 1c: Payments & Monthly Pending Balance */}
+      {activeTab === 'payments' && (
+        <div className="d-flex flex-column gap-4">
+          <div className="row g-3">
+            <div className="col-12 col-md-4">
+              <div className="card dr-card p-4">
+                <span className="small text-muted fw-bold text-uppercase mb-1" style={{ fontSize: '0.7rem' }}>Total Billed</span>
+                <div className="fs-2 text-roast font-serif">₹{paymentSummary.totalBilled.toLocaleString()}</div>
+              </div>
+            </div>
+            <div className="col-12 col-md-4">
+              <div className="card dr-card p-4">
+                <span className="small text-muted fw-bold text-uppercase mb-1" style={{ fontSize: '0.7rem' }}>Total Paid</span>
+                <div className="fs-2 text-success font-serif">₹{paymentSummary.totalPaid.toLocaleString()}</div>
+              </div>
+            </div>
+            <div className="col-12 col-md-4">
+              <div className="card dr-card p-4">
+                <span className="small text-muted fw-bold text-uppercase mb-1" style={{ fontSize: '0.7rem' }}>Monthly Pending Balance</span>
+                <div className={`fs-2 font-serif ${paymentSummary.pendingBalance > 0 ? 'text-danger' : 'text-success'}`}>
+                  ₹{paymentSummary.pendingBalance.toLocaleString()}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card dr-card overflow-hidden">
+            <div className="card-header bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
+              <h5 className="font-serif fw-bold text-roast mb-0 fs-6">Payment Transactions</h5>
+              <span className="badge bg-light text-dark border small">{payments.length} Payments</span>
+            </div>
+            {payments.length === 0 ? (
+              <div className="p-5 text-center text-muted small">No captured payment transactions yet.</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-hover align-middle small mb-0">
+                  <thead className="table-light">
+                    <tr className="text-roast fw-bold">
+                      <th className="py-3 px-3">Date</th>
+                      <th className="py-3 px-3">Order ID</th>
+                      <th className="py-3 px-3">Method</th>
+                      <th className="py-3 px-3">Amount</th>
+                      <th className="py-3 px-3">Reference</th>
+                      <th className="py-3 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payments.map((pay) => (
+                      <tr key={pay._id || pay.id}>
+                        <td className="py-3 px-3 text-muted">{new Date(pay.createdAt).toLocaleDateString()}</td>
+                        <td className="py-3 px-3 font-monospace fw-bold">#{pay.orderId}</td>
+                        <td className="py-3 px-3 text-uppercase">{pay.method}</td>
+                        <td className="py-3 px-3 fw-bold text-dark">₹{Number(pay.amount).toLocaleString()}</td>
+                        <td className="py-3 px-3 font-monospace text-muted small">{pay.razorpayPaymentId || '—'}</td>
+                        <td className="py-3 px-3">
+                          <span className="badge rounded-pill bg-success bg-opacity-10 text-success text-uppercase">{pay.status}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 1d: Notifications */}
+      {activeTab === 'notifications' && (
+        <div className="card dr-card p-4">
+          <div className="d-flex justify-content-between align-items-center pb-3 border-bottom mb-3">
+            <h5 className="font-serif fw-bold text-roast mb-0">Notifications</h5>
+            {notifications.some(n => !n.isRead) && (
+              <button
+                onClick={async () => {
+                  try {
+                    await api.markAllNotificationsRead();
+                    toast.success('All notifications marked as read');
+                    loadDashboardData();
+                  } catch (err) { toast.error(err.message); }
+                }}
+                className="btn btn-sm btn-outline-roast rounded-pill px-3 fw-bold d-flex align-items-center gap-1"
+              >
+                <CheckCheck size={14} />
+                <span>Mark All Read</span>
+              </button>
+            )}
+          </div>
+          {notifications.length === 0 ? (
+            <div className="text-center py-5 text-muted small">
+              <Bell size={40} className="text-muted mx-auto mb-2" />
+              <p className="mb-0">No notifications yet.</p>
+            </div>
+          ) : (
+            <div className="d-flex flex-column gap-2">
+              {notifications.map((n) => (
+                <div
+                  key={n._id || n.id}
+                  className={`p-3 rounded-3 border d-flex justify-content-between align-items-start gap-3 ${n.isRead ? 'bg-white' : 'bg-cream border-secondary'}`}
+                >
+                  <div>
+                    <div className="d-flex align-items-center gap-2 mb-1">
+                      <span className="badge rounded-pill bg-roast text-white text-uppercase" style={{ fontSize: '0.65rem' }}>{n.type}</span>
+                      <strong className="text-roast small">{n.title}</strong>
+                      {!n.isRead && <span className="badge bg-terracotta text-white" style={{ fontSize: '0.6rem' }}>NEW</span>}
+                    </div>
+                    <p className="small text-dark mb-1">{n.message}</p>
+                    <span className="text-muted" style={{ fontSize: '0.7rem' }}>{new Date(n.createdAt).toLocaleString()}</span>
+                  </div>
+                  {!n.isRead && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await api.markNotificationRead(n._id || n.id);
+                          loadDashboardData();
+                        } catch (err) { toast.error(err.message); }
+                      }}
+                      className="btn btn-sm btn-light border rounded-pill px-2 py-1 small flex-shrink-0"
+                    >
+                      <CheckCircle2 size={14} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Tab 2: Orders */}
       {activeTab === 'orders' && (
         <div className="card dr-card overflow-hidden">
@@ -282,7 +522,7 @@ export default function CustomerDashboardPage() {
                       </td>
                       <td className="py-3 px-3 fw-bold text-dark">₹{ord.totalAmount?.toLocaleString()}</td>
                       <td className="py-3 px-3">
-                        <span className={`badge rounded-pill text-uppercase ${ord.paymentStatus === 'paid' ? 'bg-success bg-opacity-15 text-success' : 'bg-warning bg-opacity-15 text-warning'
+                        <span className={`badge rounded-pill text-uppercase ${ord.paymentStatus === 'paid' ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-warning'
                           }`}>
                           {ord.paymentStatus} ({ord.paymentMethod})
                         </span>
@@ -316,7 +556,7 @@ export default function CustomerDashboardPage() {
                     <span className="small text-muted font-monospace d-block" style={{ fontSize: '0.7rem' }}>Request: {req._id}</span>
                     <h5 className="font-serif fw-bold text-roast mb-0">{req.totalDays} Days Custom Schedule ({req.dietaryType})</h5>
                   </div>
-                  <span className={`badge rounded-pill text-uppercase px-3 py-1.5 fw-bold ${req.status === 'approved' ? 'bg-success bg-opacity-15 text-success' : req.status === 'rejected' ? 'bg-danger bg-opacity-15 text-danger' : 'bg-warning bg-opacity-15 text-warning'
+                  <span className={`badge rounded-pill text-uppercase px-3 py-1 fw-bold ${req.status === 'approved' ? 'bg-success bg-opacity-10 text-success' : req.status === 'rejected' ? 'bg-danger bg-opacity-10 text-danger' : 'bg-warning bg-opacity-10 text-warning'
                     }`}>
                     {req.status === 'approved' ? '✓ Approved' : req.status === 'rejected' ? 'Declined' : 'Pending Review'}
                   </span>
@@ -387,7 +627,7 @@ export default function CustomerDashboardPage() {
                           <MapPin size={14} className="text-secondary" />
                           <span>Address {idx + 1}</span>
                         </span>
-                        {addr.isDefault && <span className="badge bg-success bg-opacity-15 text-success">Default</span>}
+                        {addr.isDefault && <span className="badge bg-success bg-opacity-10 text-success">Default</span>}
                       </div>
                       <p className="text-muted mb-0">{addr.street}, {addr.area}</p>
                       <span className="text-muted small" style={{ fontSize: '0.75rem' }}>{addr.city || 'Mohali'} - {addr.pincode}</span>
@@ -402,8 +642,8 @@ export default function CustomerDashboardPage() {
 
       {/* Address Modal */}
       {showAddressModal && (
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center z-3 p-3" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="card dr-card p-4 w-100" style={{ maxWidth: '440px' }}>
+        <div className="modal-backdrop-responsive z-3" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="card dr-card modal-card-responsive p-4" style={{ maxWidth: '440px' }}>
             <h5 className="font-serif fw-bold text-roast mb-3">Add Delivery Address</h5>
             <form onSubmit={handleAddAddress} className="d-flex flex-column gap-2 small">
               <div>
@@ -433,7 +673,7 @@ export default function CustomerDashboardPage() {
                 <input
                   type="text"
                   required
-                  placeholder="452010"
+                  placeholder="160071"
                   value={newAddress.pincode}
                   onChange={(e) => setNewAddress({ ...newAddress, pincode: e.target.value })}
                   className="form-control form-control-sm rounded-3 bg-light"

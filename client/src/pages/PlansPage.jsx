@@ -36,19 +36,19 @@ export default function PlansPage() {
     activeTab === 'weekly'
       ? weeklyPlans
       : activeTab === 'monthly'
-      ? monthlyPlans
-      : plans;
+        ? monthlyPlans
+        : plans;
 
   return (
     <div className="font-sans py-5">
-      
+
       {/* Page Header */}
       <section className="text-center py-5 bg-white border-bottom mb-5">
         <div className="container">
           <span className="badge rounded-pill bg-cream text-roast border px-3 py-1 fw-bold text-uppercase small mb-2">
             Dabba Roti Subscriptions
           </span>
-          <h1 className="font-serif display-4 fw-black text-roast mb-2">
+          <h1 className="font-serif display-4 text-roast mb-2">
             Choose Your Daily Tiffin Plan
           </h1>
           <p className="font-serif fst-italic text-secondary fs-5 fw-bold mb-3">
@@ -59,28 +59,25 @@ export default function PlansPage() {
           </p>
 
           {/* Filter Pills */}
-          <div className="d-flex items-center justify-content-center gap-2">
+          <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
             <button
               onClick={() => setActiveTab('all')}
-              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${
-                activeTab === 'all' ? 'btn-roast' : 'btn-light border text-dark'
-              }`}
+              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${activeTab === 'all' ? 'btn-roast' : 'btn-light border text-dark'
+                }`}
             >
               All Plans ({plans.length})
             </button>
             <button
               onClick={() => setActiveTab('weekly')}
-              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${
-                activeTab === 'weekly' ? 'btn-roast' : 'btn-light border text-dark'
-              }`}
+              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${activeTab === 'weekly' ? 'btn-roast' : 'btn-light border text-dark'
+                }`}
             >
               Weekly (7 Days)
             </button>
             <button
               onClick={() => setActiveTab('monthly')}
-              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${
-                activeTab === 'monthly' ? 'btn-roast' : 'btn-light border text-dark'
-              }`}
+              className={`btn btn-sm rounded-pill px-4 py-2 fw-bold ${activeTab === 'monthly' ? 'btn-roast' : 'btn-light border text-dark'
+                }`}
             >
               Monthly (30 Days) • Best Value
             </button>
@@ -108,7 +105,7 @@ export default function PlansPage() {
 
             {/* Custom Plan Interactive Tile */}
             <div className="col-12 col-md-6 col-lg-4">
-              <div className="card dr-card h-100 p-4 d-flex flex-column justify-content-between bg-cream-card border-2 border-dashed border-secondary">
+              <div className="card dr-card h-100 p-4 d-flex flex-column justify-content-between bg-cream-card border-2 border-dashed-secondary border-secondary">
                 <div>
                   <div className="rounded-4 bg-roast text-white p-3 d-inline-flex align-items-center justify-content-center mb-3" style={{ width: '48px', height: '48px' }}>
                     <Sliders size={24} />
@@ -144,7 +141,7 @@ export default function PlansPage() {
                 <div className="pt-3 border-top">
                   <Link
                     to="/custom-plan"
-                    className="btn btn-terracotta w-100 py-2.5 rounded-3 fw-bold small d-flex align-items-center justify-content-center gap-2"
+                    className="btn btn-terracotta w-100 py-2 rounded-3 fw-bold small d-flex align-items-center justify-content-center gap-2"
                   >
                     <span>Open Custom Plan Builder</span>
                     <ArrowRight size={16} />
@@ -160,7 +157,7 @@ export default function PlansPage() {
       {/* Plan Inclusions Table */}
       <section className="container mb-5">
         <div className="card dr-card p-4 p-md-5">
-          <div className="text-center max-w-xl mx-auto mb-4">
+          <div className="text-center section-intro mx-auto mb-4">
             <h3 className="font-serif fw-bold text-roast fs-3 mb-1">
               Subscription Features At A Glance
             </h3>
@@ -176,7 +173,7 @@ export default function PlansPage() {
                   <th scope="col" className="py-3 px-4">Feature Inclusions</th>
                   <th scope="col" className="py-3 px-4 text-center">Weekly Plans</th>
                   <th scope="col" className="py-3 px-4 text-center bg-cream text-roast fw-bold">
-                    Monthly Plans (₹3,500 / ₹4,500)
+                    Monthly Plans (₹4,499 / ₹5,999)
                   </th>
                   <th scope="col" className="py-3 px-4 text-center">Custom Plans</th>
                 </tr>
